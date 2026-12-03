@@ -76,6 +76,9 @@ const shadow = {
   // shadowColor: shadow.color, shadowOffset {0,2}, shadowOpacity 0.15, shadowRadius 6
 } as const;
 
+/** Dark pressed fibreboard — the tool tray. */
+const board = { light: '#4E3E28', dark: '#2C2215' } as const;
+
 export const colors = {
   paper,
   ink,
@@ -86,6 +89,7 @@ export const colors = {
   feedback,
   cell,
   shadow,
+  board,
 
   // Flat convenience aliases used widely across the specs:
   paperCream: paper.cream,
