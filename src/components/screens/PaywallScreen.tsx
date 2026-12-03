@@ -10,7 +10,7 @@ export interface PaywallScreenProps {
   region: Region;
   /**
    * Localized price of the single all-access unlock. Empty string means "price unknown"
-   * (the store lookup failed) — the button then reads just "Unlock Everything".
+   * (the store lookup failed) — the button then reads just "UNLOCK EVERYTHING".
    */
   unlockPrice: string;
   onPurchaseUnlock: () => void;
@@ -64,7 +64,14 @@ export function PaywallScreen({
       ) : null}
 
       <View style={{ alignItems: 'center', gap: spacing.xs }}>
-        <Button label={unlockPrice ? `Unlock Everything — ${unlockPrice}` : 'Unlock Everything'} fullWidth disabled={busy} onPress={onPurchaseUnlock} testID="paywall-unlock" />
+        <Button
+          label={unlockPrice ? `UNLOCK EVERYTHING — ${unlockPrice}` : 'UNLOCK EVERYTHING'}
+          fullWidth
+          disabled={busy}
+          onPress={onPurchaseUnlock}
+          testID="paywall-unlock"
+          labelTestID="paywall-unlock-label"
+        />
         <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.faded, textAlign: 'center' }}>
           One-time purchase · unlocks all 5 regions
         </Text>

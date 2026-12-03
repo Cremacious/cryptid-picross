@@ -21,6 +21,10 @@ export interface ButtonProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
+  /** testID for the inner label `Text`, so a specific button's rendered text
+   * node can be asserted on directly (e.g. its `numberOfLines`). Optional —
+   * most callers only need `testID` on the pressable itself. */
+  labelTestID?: string;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -81,6 +85,7 @@ export function Button({
   accessibilityLabel,
   accessibilityHint,
   testID,
+  labelTestID,
 }: ButtonProps) {
   const p = palette(variant);
   const scale = useSharedValue(1);
@@ -133,7 +138,13 @@ export function Button({
   const text: TextStyle = {
     fontFamily: typography.fontFamily.display,
     fontSize: typography.size.md,
-    letterSpacing: typography.letterSpacing.wider,
+    // `wide` (1.5), not `wider` (2.5) — `typography.role.button` already
+    // specs `wide` for this exact case ("buttons, labels"; `wider` is for
+    // tier badges/small caps). Button's inline style had drifted from that
+    // role and used `wider`, which on a long label like the paywall's
+    // "UNLOCK EVERYTHING — $1.99" added ~25pt of extra letter-spacing —
+    // enough by itself to force a wrap that `wide` does not.
+    letterSpacing: typography.letterSpacing.wide,
     color: p.text,
     textTransform: 'uppercase',
   };
@@ -161,7 +172,37 @@ export function Button({
         {loading ? (
           <ActivityIndicator testID={`${testID}-spinner`} color={p.text} />
         ) : (
-          <Text allowFontScaling style={text}>
+          <Text
+            testID={labelTestID}
+            allowFontScaling
+            // A button label should never wrap — it reads as a layout
+            // break, not a design choice. `adjustsFontSizeToFit` lets a
+            // label that is a touch too wide (a longer localized price, a
+            // longer locale string) shrink down to fit rather than wrap or
+            // clip; `minimumFontScale` keeps that shrink from going so far
+            // the price becomes hard to read. This is iOS/Android-only —
+            // react-native-web does not implement `adjustsFontSizeToFit` or
+            // `minimumFontScale` at all (neither prop is forwarded to the
+            // DOM), so on web a label must already fit at its un-shrunk
+            // size; `numberOfLines={1}` there falls back to CSS ellipsis
+            // truncation instead of a shrink, which is why the `wide`
+            // letter-spacing fix above (not just these props) is what
+            // actually keeps the paywall label on one line in the browser
+            // preview this app is checked in.
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            // Caps Dynamic Type growth so adjustsFontSizeToFit only ever has
+            // to claw back a small amount (within its 0.8 minimumFontScale)
+            // instead of a user's accessibility text size first ballooning
+            // the label and then needing a much harder shrink. Same cap
+            // `typography.maxChromeScale` already uses for other one-line,
+            // size-sensitive text (ToolKey, DividerTab, PuzzlePlayScreen's
+            // header) — still more generous than the blanket
+            // `allowFontScaling={false}` pattern it's named alongside.
+            maxFontSizeMultiplier={typography.maxChromeScale}
+            style={text}
+          >
             {label}
           </Text>
         )}
