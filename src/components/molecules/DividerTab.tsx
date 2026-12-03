@@ -74,7 +74,13 @@ export function DividerTab({ regionName, tint, index, total, testID }: DividerTa
           testID={testID ? `${testID}-sticker` : undefined}
           style={{ flex: 1 }}
         >
+          {/* Both Texts here scale, but capped: this tab's height is
+              `CHROME.tab`, a fixed term in the budget that keeps the whole
+              puzzle board on screen without a scroll fallback, and these two
+              lines are the only things in it that grow. Uncapped, the sticker
+              is over its reservation by about 1.23x. */}
           <Text
+            maxFontSizeMultiplier={typography.maxChromeScale}
             style={{
               fontFamily: typography.fontFamily.display,
               fontSize: typography.size.xs,
@@ -90,6 +96,7 @@ export function DividerTab({ regionName, tint, index, total, testID }: DividerTa
             {regionName}
           </Text>
           <Text
+            maxFontSizeMultiplier={typography.maxChromeScale}
             style={{
               fontFamily: typography.fontFamily.body,
               fontSize: 8,

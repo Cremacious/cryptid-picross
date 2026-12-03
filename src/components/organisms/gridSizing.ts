@@ -1,4 +1,4 @@
-import { layout } from '@/theme';
+import { layout, typography } from '@/theme';
 
 /**
  * Layout for the play grid, sized so the WHOLE puzzle (clue gutters + every cell) fits on
@@ -32,39 +32,82 @@ export interface GridLayout {
  * board thrown away on the one screen whose brief is "the grid itself needs
  * to be large and the focus as much as possible".
  *
- * Each value below is the measured height plus, where a part contains a
- * `Text` whose `lineHeight` this codebase does not pin, a stated allowance
- * for iOS resolving the font's own line metrics differently from the browser.
- * Where every line height is pinned, there is no allowance.
+ * Every value below is its measured height at default Dynamic Type plus the
+ * room its own text needs at `typography.maxChromeScale`, the cap each
+ * scaling `Text` inside these parts carries. That cap is what makes these
+ * numbers safe: `computeGridLayout` consumes the budget *exactly* on a
+ * height-bound board (an SE at 375x667 with an 18x11 board lands on 666 of
+ * 667 available points), so a part that can outgrow its reservation has
+ * nowhere to grow into, and because the tray paints after the board the
+ * overflow hides the bottom row of cells rather than clipping visibly.
+ * `CHROME_TEXT` below carries the measured line boxes, and
+ * gridSizing.test.ts asserts each part against them at the cap — these are
+ * regressions a test can see now, not hand measurements in a comment.
  */
+
+/**
+ * Measured line boxes (px) for the `Text` nodes inside the fixed-height
+ * chrome, at default Dynamic Type. Both display faces resolve their natural
+ * line box tightly — Special Elite to 1.00em, Courier Prime to 1.13em —
+ * measured in the web build with both faces confirmed loaded. Multiply by
+ * `typography.maxChromeScale` for the worst case these parts must hold.
+ */
+export const CHROME_TEXT = {
+  /** DividerTab region name — Special Elite at typography.size.xs. */
+  tabName: 12,
+  /** DividerTab "FILE 028 / 060" caption — Courier Prime at 8pt. */
+  tabFile: 9,
+  /** ToolKey caption ("FILL") — Special Elite at typography.size.xs. */
+  toolCaption: 12,
+  /** Header title — pinned lineHeight, so this is exact, not measured. */
+  headerTitle: typography.size.lg * typography.lineHeight.tight,
+  /** Header subtitle — pinned lineHeight. */
+  headerSubtitle: typography.size.xs * typography.lineHeight.normal,
+} as const;
+
+/**
+ * `padding`, split so the part of it that is *not* inter-row gaps can be
+ * asserted on its own. `cardBleed` exists because the board card is not a
+ * plain box: it is tilted, and the stamp hangs off its bottom-right corner.
+ * Both stick out past the height `computeGridLayout` reserves for the board,
+ * and the stamp is `position: absolute`, so nothing in the layout pass can
+ * see it — an under-reserved bleed puts it under the tray silently.
+ */
+export const CHROME_PADDING = {
+  /** 4 screen top + 4 + 4 + 4 between tab/header/status/board + 16 the board
+   *  sheet's own padding + 8 board-to-tray + 4 screen bottom. Measured 44. */
+  gaps: 44,
+  /** The card's -0.4deg tilt plus the stamp's overhang past the corner.
+   *  Measured 15.6 together; 18 is the conservative bound the test uses,
+   *  which treats the tilt and the overhang as fully additive. */
+  cardBleed: 18,
+} as const;
+
 const PARTS = {
-  // DividerTab: measured 31 (sticker = 4 padding + 12pt region name + 2 +
-  // 8pt file caption + 4 padding, on a kraft body with no extra padding).
-  // +5: neither of the sticker's two Texts pins a lineHeight.
+  // DividerTab: measured 31 = 8 sticker padding + 2 + the two text lines
+  // (12 + 9). At the chrome cap the text is 25.2, so the part needs 35.2.
   tab: 36,
   // Header row: measured 44, set by the back IconButton's fixed
-  // layout.touchTarget floor — the title/subtitle column beside it measures
-  // 36 (23 pinned title + 13 subtitle), so it never drives the row height.
-  // Font-independent as a result; +2 is rounding only.
-  header: 46,
+  // layout.touchTarget floor — at default type the title/subtitle column
+  // beside it is 41 (23 pinned + 18 pinned), under the floor. It takes the
+  // row over at ~1.08x and needs 49.2 at the chrome cap, which is what this
+  // reserves rather than the 44 the row measures today.
+  header: 50,
   // The typed LIVES / ELAPSED line: measured 24.9 = 18.9 (pinned 14pt line)
-  // + 4 vertical padding + 2 hairline border. Every line height in it is
-  // pinned, so no allowance.
+  // + 4 vertical padding + 2 hairline border. Every Text in it sets
+  // allowFontScaling={false}, so this part cannot grow at all — the one part
+  // here that is frozen rather than capped, because at 1.1pt of headroom no
+  // cap would fit. (Its 9pt micro-labels pin no lineHeight, but they are
+  // shorter than the 18.9 line that sets the row height either way.)
   status: 26,
-  // Tool tray: measured 68 natural = 38 cap + 2 gap + 12 caption (one
-  // ToolKey, whose own 44pt minHeight is already cleared) + 16 tray padding.
-  // +8: ToolKey's caption does not pin a lineHeight. PuzzleToolbar derives
-  // the key row's minHeight from this value, so the tray is this tall by
-  // construction rather than by coincidence.
+  // Tool tray: measured 68 natural = 38 ToolKey cap + 2 gap + 12 caption
+  // + 16 tray padding (the key's own 44pt touch floor is already cleared by
+  // its 52pt content). At the chrome cap the caption is 14.4, so the part
+  // needs 70.4. PuzzleToolbar derives the key row's minHeight from this
+  // value, so the tray is this tall by construction — note that a minHeight
+  // is a floor and cannot cap the caption; the cap does that.
   tray: 76,
-  // Measured 44 of real gaps: 4 screen top + 4 + 4 + 4 between tab/header/
-  // status/board + 16 the board sheet's own padding + 8 board-to-tray + 4
-  // screen bottom. +16 for the two things that stick out of the board card's
-  // box rather than sitting above or below it: its -0.4deg tilt (~3pt of
-  // extra bounding height at this width) and the stamp's overhang past the
-  // bottom-right corner. Without that the stamp lands under the tray, which
-  // paints after it.
-  padding: 60,
+  padding: CHROME_PADDING.gaps + CHROME_PADDING.cardBleed,
 };
 
 export const CHROME = {

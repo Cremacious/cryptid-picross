@@ -32,8 +32,10 @@ const LIP = 3;
 // either springs back (if `active` never lands) or stays sunk.
 const PRESSING_LIP = 1;
 
-const CAP_WIDTH = 50;
-const CAP_HEIGHT = 38;
+/** The cap's fixed box. Exported so `CHROME.tray`'s reservation can be
+ *  asserted against the real geometry instead of a copied-out number. */
+export const CAP_WIDTH = 50;
+export const CAP_HEIGHT = 38;
 
 export function ToolKey({
   icon,
@@ -185,7 +187,13 @@ export function ToolKey({
           </View>
         ) : null}
       </View>
-      <Text allowFontScaling style={labelStyle}>
+      {/* Scales, but capped. The tray's height is `CHROME.tray`, a fixed term
+          in the budget that guarantees the whole board fits with no scroll
+          fallback, and this caption is the only thing in the tray that grows
+          with Dynamic Type — `cap` is a fixed 38 and the badge is absolute.
+          Uncapped it overflows the reservation around 2x and pushes the
+          board's bottom row under the tray, which paints after it. */}
+      <Text allowFontScaling maxFontSizeMultiplier={typography.maxChromeScale} style={labelStyle}>
         {label}
       </Text>
     </Pressable>

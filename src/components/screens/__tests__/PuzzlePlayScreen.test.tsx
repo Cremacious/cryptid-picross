@@ -80,8 +80,18 @@ describe('PuzzlePlayScreen layout', () => {
 
   it('puts the title on the folder, outside the board card', () => {
     renderScreen();
-    expect(screen.getByTestId('play-header')).toBeTruthy();
-    expect(screen.queryByTestId('play-card-header')).toBeNull();
+    const header = screen.getByTestId('play-header');
+    const card = screen.getByTestId('play-card');
+    // The brief's own check was `queryByTestId('play-card-header')` being
+    // null, which is vacuous — no such testID has ever existed, so it passes
+    // against the old screen too. What actually has to be true is that the
+    // header is not INSIDE the board card: the card is now cut to the board
+    // and nothing else. Walk the header's ancestors and assert the card is
+    // not among them.
+    const ancestors: unknown[] = [];
+    for (let n = header.parent; n; n = n.parent) ancestors.push(n);
+    expect(ancestors).not.toContain(card);
+    expect(card).toBeTruthy(); // the card exists, so the check above is live
   });
 
   it('shows lives and elapsed time on one status line', () => {

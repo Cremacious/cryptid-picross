@@ -1,5 +1,11 @@
-import { computeGridLayout, CHROME } from '@/components/organisms/gridSizing';
-import { layout } from '@/theme';
+import {
+  computeGridLayout,
+  CHROME,
+  CHROME_TEXT,
+  CHROME_PADDING,
+} from '@/components/organisms/gridSizing';
+import { CAP_HEIGHT } from '@/components/atoms/ToolKey';
+import { layout, typography, spacing, border } from '@/theme';
 
 const base = { windowWidth: 390, windowHeight: 844, maxRowClue: 3, maxColClue: 3 };
 
@@ -60,6 +66,69 @@ describe('chrome accounting', () => {
       windowWidth: 430, windowHeight: 932, rows: 5, cols: 5, maxRowClue: 2, maxColClue: 2,
     });
     expect(l.cellSize).toBeLessThanOrEqual(layout.gridCellMax);
+  });
+});
+
+/*
+ * The two assertions above (total === sum, tray >= touchTarget) cannot catch
+ * an *under*-reserved part, which is the dangerous direction: computeGridLayout
+ * consumes this budget exactly on a height-bound board, so a part that
+ * outgrows its reservation has nowhere to grow into, and the tray paints after
+ * the board — the overflow hides the bottom row of cells instead of clipping
+ * where anyone would see it. These turn the hand measurements behind CHROME
+ * into regressions, and they are written at typography.maxChromeScale because
+ * that, not the default text size, is the worst case these parts must hold.
+ */
+describe('chrome parts reserve their own content at the Dynamic Type cap', () => {
+  const cap = typography.maxChromeScale;
+
+  it('the divider tab reserves its sticker', () => {
+    // DividerTab: PaperSurface padding="xs" around a column of two Texts,
+    // the second with marginTop spacing.xxs. The kraft body adds no padding.
+    const sticker = spacing.xs * 2 + spacing.xxs + (CHROME_TEXT.tabName + CHROME_TEXT.tabFile) * cap;
+    expect(CHROME.tab).toBeGreaterThanOrEqual(sticker);
+  });
+
+  it('the header reserves the taller of the back button and the title column', () => {
+    // The row is `alignItems: 'center'`, so its height is the tallest child:
+    // the back IconButton's fixed floor, or the title/subtitle column once
+    // Dynamic Type pushes the column past it.
+    const column = (CHROME_TEXT.headerTitle + CHROME_TEXT.headerSubtitle) * cap;
+    expect(CHROME.header).toBeGreaterThanOrEqual(Math.max(layout.touchTarget, column));
+    // ...and the column really does overtake the button, which is why this
+    // part cannot be left at the 44 it measures at default type.
+    expect(column).toBeGreaterThan(layout.touchTarget);
+  });
+
+  it('the tray reserves a tool key, cap plus caption, inside its own padding', () => {
+    // PuzzleToolbar: PaperSurface padding="sm", and each ToolKey is a column
+    // of the fixed cap, a spacing.xxs gap, and the scaling caption.
+    const key = CAP_HEIGHT + spacing.xxs + CHROME_TEXT.toolCaption * cap;
+    expect(CHROME.tray - spacing.sm * 2).toBeGreaterThanOrEqual(key);
+    // The key row's minHeight is derived from CHROME.tray, so the tray is
+    // never SHORTER than this; a floor cannot cap the caption, though, which
+    // is what maxFontSizeMultiplier on it is for.
+    expect(CHROME.tray - spacing.sm * 2).toBeGreaterThanOrEqual(layout.touchTarget);
+  });
+
+  it('the padding reserves the board card bleed: its tilt plus the stamp overhang', () => {
+    const DEG = Math.PI / 180;
+    // Stamp.tsx's own box, from the tokens it is built from. Its Text sets
+    // allowFontScaling={false}, so unlike the parts above this does not move
+    // with Dynamic Type — but it IS rotated -7deg, and PuzzlePlayScreen hangs
+    // it spacing.xs past the card's bottom edge.
+    const stampBoxH = border.thick * 2 + spacing.xs * 2 + typography.size.md;
+    const stampBoxW = 174; // "UNVERIFIED" at typography.size.md display — measured
+    const STAMP_DEG = 7;
+    const drop =
+      (stampBoxW * Math.sin(STAMP_DEG * DEG) + stampBoxH * Math.cos(STAMP_DEG * DEG) - stampBoxH) / 2;
+    const stampOverhang = spacing.xs + drop;
+
+    // The card's own -0.4deg tilt, at the widest screen the app runs on.
+    const tilt = 375 * Math.sin(0.4 * DEG);
+
+    expect(CHROME_PADDING.cardBleed).toBeGreaterThanOrEqual(stampOverhang + tilt);
+    expect(CHROME.padding).toBe(CHROME_PADDING.gaps + CHROME_PADDING.cardBleed);
   });
 });
 

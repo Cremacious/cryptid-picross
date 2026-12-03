@@ -53,6 +53,27 @@ const weight = {
 } as const;
 
 /**
+ * Dynamic Type ceiling for *fixed-height chrome* — pass it as a `Text`'s
+ * `maxFontSizeMultiplier`.
+ *
+ * Some parts of this app have a height the layout depends on: the puzzle
+ * screen's divider tab, title row and tool tray are all named terms in
+ * `CHROME`, the budget `computeGridLayout` subtracts from the window to
+ * guarantee the whole board fits with no scroll fallback. A `Text` inside one
+ * of those parts that scales freely can push the part past its reserved
+ * height, and because the tray paints after the board, the overflow hides the
+ * bottom row of cells underneath it rather than clipping visibly.
+ *
+ * 1.2 is roughly iOS "xLarge". It is a cap, not a freeze: the surrounding
+ * convention in this codebase for chrome of this kind has been a blanket
+ * `allowFontScaling={false}` (clue numbers, `Stamp`, `TierBadge`,
+ * `PuzzleCell`), i.e. an effective 1.0, so capping is strictly more
+ * accessible than the pattern it replaces. Body prose — field entries, case
+ * text, anything in a scrolling container — must keep scaling without a cap.
+ */
+const maxChromeScale = 1.2;
+
+/**
  * Ready-made text roles — compose these instead of assembling props each time.
  * (fontFamily values reference the loaded RN font names.)
  */
@@ -114,6 +135,7 @@ export const typography = {
   lineHeight,
   letterSpacing,
   weight,
+  maxChromeScale,
   role,
 } as const;
 

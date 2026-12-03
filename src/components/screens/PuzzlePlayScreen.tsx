@@ -169,8 +169,15 @@ export function PuzzlePlayScreen({
       >
         <IconButton icon="back" variant="default" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
         <View style={{ flex: 1, minWidth: 0 }}>
+          {/* Title and subtitle scale, but capped. At default type the row's
+              height is the back IconButton's fixed 44pt floor and this column
+              measures 41 (23 + 18), so it does not drive the row — but it
+              takes over at about 1.08x and reaches 55 at iOS xxxLarge (1.35x,
+              reachable from Display & Brightness with no accessibility
+              setting), which is 9pt past what CHROME.header reserves. */}
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={typography.maxChromeScale}
             style={{
               fontFamily: typography.fontFamily.display,
               fontSize: typography.size.lg,
@@ -187,6 +194,7 @@ export function PuzzlePlayScreen({
           </Text>
           <Text
             numberOfLines={1}
+            maxFontSizeMultiplier={typography.maxChromeScale}
             style={{
               fontFamily: typography.fontFamily.bodyItalic,
               fontStyle: 'italic',
