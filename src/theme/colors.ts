@@ -23,11 +23,13 @@ const ink = {
   primary: '#2B241B', // body text, filled cells — 11.2:1 (AAA)
   soft: '#4A3D2C', // secondary text — 7.4:1 (AAA)
   faded: '#7A6849', // tertiary/captions — 3.9:1 (large text only, ≥14pt bold / ≥18pt)
+  deep: '#171209', // near-black ink; the button lip undercoat beneath ink.primary
 } as const;
 
 /** Accents — used sparingly. Restraint here is what reads as "professional." */
 const accent = {
   stampRed: '#9B3B2E', // stamps, Expert tier, destructive actions (muted oxblood)
+  stampRedDeep: '#69281F', // darkened stampRed; the danger button's lip undercoat
   candleGlow: '#C98A3C', // "new best", unlock glow, subtle highlights
 } as const;
 
