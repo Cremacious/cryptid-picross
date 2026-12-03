@@ -8,7 +8,7 @@ import Animated, {
   useReducedMotion,
   runOnJS,
 } from 'react-native-reanimated';
-import { colors, typography, spacing, radius, layout, motion } from '@/theme';
+import { colors, typography, spacing, radius, layout, motion, elevation } from '@/theme';
 import { Grid } from '@/engine';
 
 export interface PolaroidProps {
@@ -31,6 +31,27 @@ export function Polaroid({
   testID,
 }: PolaroidProps) {
   const pixel = PIXEL[size];
+  // The grid's own column count, not the caption, is what the picture window
+  // should be sized from. Left unconstrained, the frame (which has no
+  // explicit width of its own) shrink-wraps to whichever child is naturally
+  // widest. For a long caption that's the caption's unwrapped single-line
+  // width, not the grid's — and giving the caption `width: '100%'` does NOT
+  // fix that on its own: a percentage resolving against a still-indefinite
+  // parent width falls back to `auto` per the flexbox spec, which (combined
+  // with `numberOfLines`'s implied `white-space: nowrap`) is the caption's
+  // *full* unwrapped width again, not a smaller one. The frame then grows to
+  // match the caption, and the grid — left-aligned by default inside that
+  // now-oversized frame — hugs the frame's left edge while bare matting
+  // opens up on the right (the reported "overflow"). So the frame needs an
+  // *explicit* width computed from the grid, not an auto one: that gives the
+  // caption's percentage something definite to resolve against, which is
+  // what actually makes it take its width from the frame instead of the
+  // other way around.
+  const cols = grid[0]?.length ?? 0;
+  const artWidth = cols * pixel;
+  // Frame's total width: the art box's content width plus its own padding,
+  // plus the frame's own padding around that.
+  const frameWidth = artWidth + spacing.xs * 2 + spacing.sm * 2;
   const reduced = useReducedMotion();
   const active = animateIn && !reduced;
 
@@ -62,43 +83,86 @@ export function Polaroid({
   }));
 
   return (
+    // Outer/inner split (same reasoning as ToolKey.tsx's cap and
+    // PuzzleToolbar.tsx's tray wrapper): RN maps `overflow: 'hidden'` to iOS
+    // `clipsToBounds`, which clips a layer's own cast shadow. The polaroid
+    // needs both — a clip (to guard against a caption that can't wrap, e.g.
+    // one long unbreakable token) and a cast shadow (it's paper resting on
+    // the dark reveal backdrop) — so the shadow lives on this unclipped
+    // outer node and the clip lives on the inner one.
     <Animated.View
-      testID={testID}
       style={[
         {
+          borderRadius: radius.xs,
+          backgroundColor: colors.paper.highlight,
+          alignSelf: 'center',
+        },
+        elevation.sheet,
+        animStyle,
+      ]}
+    >
+      <View
+        testID={testID}
+        style={{
           backgroundColor: colors.paper.highlight,
           padding: spacing.sm,
           paddingBottom: layout.polaroidBorderBottom,
           borderRadius: radius.xs,
-          alignSelf: 'center',
-        },
-        animStyle,
-      ]}
-    >
-      <View testID={`${testID}-art`} style={{ backgroundColor: colors.paper.cream, padding: spacing.xs }}>
-        {grid.map((row, r) => (
-          <View key={r} style={{ flexDirection: 'row' }}>
-            {row.map((cell, c) => (
-              <View
-                key={c}
-                style={{ width: pixel, height: pixel, backgroundColor: cell === 1 ? colors.ink.primary : 'transparent' }}
-              />
-            ))}
-          </View>
-        ))}
-      </View>
-      <Text
-        style={{
-          fontFamily: typography.fontFamily.bodyItalic,
-          fontStyle: 'italic',
-          fontSize: typography.size.sm,
-          color: colors.ink.soft,
-          textAlign: 'center',
-          marginTop: spacing.sm,
+          overflow: 'hidden',
+          width: frameWidth,
+          alignItems: 'center',
         }}
       >
-        {caption}
-      </Text>
+        {/* Fixed to the grid's own width (cols * pixel) — see the
+            `frameWidth` comment above. `alignItems: 'center'` on the frame
+            is belt-and-suspenders: with an explicit width this box is
+            already exactly the art's size, but it keeps the grid centred
+            rather than flex-start-hugging the left edge if that ever
+            changes. */}
+        <View
+          testID={testID ? `${testID}-art` : undefined}
+          style={{
+            backgroundColor: colors.paper.cream,
+            padding: spacing.xs,
+            width: artWidth,
+            alignItems: 'center',
+          }}
+        >
+          {grid.map((row, r) => (
+            <View key={r} style={{ flexDirection: 'row' }}>
+              {row.map((cell, c) => (
+                <View
+                  key={c}
+                  style={{ width: pixel, height: pixel, backgroundColor: cell === 1 ? colors.ink.primary : 'transparent' }}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+        <Text
+          testID={testID ? `${testID}-caption` : undefined}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          style={{
+            // `width: '100%'` is the other half of the fix: a percentage
+            // width is resolved from the frame's already-determined size
+            // rather than contributing to it, so a long caption truncates
+            // instead of forcing the frame (and the art box riding along
+            // with it) wider than the grid. Caption sits on `paper.highlight`
+            // (the frame's own background, the polaroid's white lip) —
+            // ink.soft against it measures ~9.6:1, comfortably AAA.
+            width: '100%',
+            fontFamily: typography.fontFamily.bodyItalic,
+            fontStyle: 'italic',
+            fontSize: typography.size.sm,
+            color: colors.ink.soft,
+            textAlign: 'center',
+            marginTop: spacing.sm,
+          }}
+        >
+          {caption}
+        </Text>
+      </View>
     </Animated.View>
   );
 }
