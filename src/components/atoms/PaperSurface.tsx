@@ -58,44 +58,35 @@ export function PaperSurface({
 
   return (
     <View testID={testID} style={[{ borderRadius: radius.md, overflow: 'hidden' }, lift, style]}>
-      {/*
-        `-gradient` is a thin, non-rendering-affecting wrapper around the real
-        LinearGradient below. It exists so tests can read the exact colour
-        array this component resolved: expo-linear-gradient's own `colors`
-        prop is run through RN's processColor before reaching its native
-        view, so querying the LinearGradient's host node directly yields
-        processed integers, not the hex strings PaperSurface was given.
-      */}
-      <View
+      <LinearGradient
         testID={testID ? `${testID}-gradient` : undefined}
-        {...({ colors: grad } as Record<string, unknown>)}
+        colors={grad}
+        style={{ padding: spacing[padding] }}
       >
-        <LinearGradient colors={grad} style={{ padding: spacing[padding] }}>
+        <View
+          testID={testID ? `${testID}-grain` : undefined}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        >
+          <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} />
+        </View>
+        {regionTint ? (
           <View
-            testID={testID ? `${testID}-grain` : undefined}
+            testID="tint-overlay"
             pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-          >
-            <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} />
-          </View>
-          {regionTint ? (
-            <View
-              testID="tint-overlay"
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: regionTint,
-                opacity: 0.1,
-              }}
-            />
-          ) : null}
-          {children}
-        </LinearGradient>
-      </View>
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: regionTint,
+              opacity: 0.1,
+            }}
+          />
+        ) : null}
+        {children}
+      </LinearGradient>
     </View>
   );
 }
