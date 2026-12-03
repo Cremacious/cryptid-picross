@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, Text, View, ViewStyle, TextStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
@@ -26,6 +26,12 @@ export interface ToolKeyProps {
 // an object, not as a hole in the tray.
 const LIP = 3;
 
+// The momentary collapse while a raised (non-active, non-disabled) key is
+// actually under a finger — distinct from `active`'s full collapse. Mirrors
+// Button.tsx's pressed-but-not-yet-committed feedback: the key dips, then
+// either springs back (if `active` never lands) or stays sunk.
+const PRESSING_LIP = 1;
+
 const CAP_WIDTH = 50;
 const CAP_HEIGHT = 38;
 
@@ -39,10 +45,17 @@ export function ToolKey({
   accessibilityLabel,
   testID,
 }: ToolKeyProps) {
-  // Lip collapses both when the key is pressed into the tray (active) and
-  // when it's disabled — but for different reasons, so the two states must
-  // not land on the same vertical position (see padding below).
-  const lipWidth = active || disabled ? 0 : LIP;
+  // Plain React state, not Reanimated — same reasoning as Button.tsx: this
+  // needs to be read back out of a style object in tests, and the lip swap
+  // is a discrete style change, not a continuous animation to reduce-motion.
+  const [pressing, setPressing] = useState(false);
+
+  // Lip collapses for three different reasons, each landing at a different
+  // depth: fully (0) when pressed into the tray (`active`) or disabled —
+  // but disabled's padding routes differently below, so it doesn't look
+  // pressed. Partially (`PRESSING_LIP`) under a momentary finger-press that
+  // hasn't committed to `active` yet.
+  const lipWidth = disabled || active ? 0 : pressing ? PRESSING_LIP : LIP;
   const showBadge = badgeCount != null && badgeCount > 0;
 
   const press = () => {
@@ -68,6 +81,11 @@ export function ToolKey({
   const gradient = active ? material.board.gradient : material.sheet.gradient;
   const lipColor = active ? colors.board.dark : disabled ? colors.paper.stained : colors.paper.shadow;
 
+  // No `overflow: 'hidden'` here on purpose: RN maps it to `clipsToBounds` /
+  // `layer.masksToBounds`, which on iOS clips the view's own cast shadow —
+  // exactly the "lip + cast shadow" cue a raised key depends on. `face`
+  // below carries its own `borderRadius` instead, the same fix Button.tsx
+  // uses for the identical reason.
   const cap: ViewStyle = {
     width: CAP_WIDTH,
     height: CAP_HEIGHT,
@@ -77,32 +95,37 @@ export function ToolKey({
     borderBottomColor: lipColor,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-    // The face travels down into the lip when `active` collapses it — that's
-    // the "pressed into the tray" read. `disabled` also collapses the lip,
-    // but it isn't pressed, just inert, so its padding goes to the bottom
-    // instead: the glyph lands at the exact same vertical spot as the raised
-    // state (0 + 0), not the active state's sunken one (0 + LIP). Mirrors the
-    // disabled/loading-vs-pressed split in Button.tsx's geometry.
+    // The face travels down into the lip when `active` (or a momentary
+    // press) collapses it — that's the "pressed into the tray" read.
+    // `disabled` also collapses the lip, but it isn't pressed, just inert,
+    // so its padding goes to the bottom instead: the glyph lands at the
+    // exact same vertical spot as the raised state (0 + 0), not the active
+    // state's sunken one (0 + LIP). Mirrors the disabled/loading-vs-pressed
+    // split in Button.tsx's geometry.
     paddingTop: disabled ? 0 : LIP - lipWidth,
     paddingBottom: disabled ? LIP : 0,
-    ...(disabled ? null : active ? elevation.pressed : elevation.raised),
+    ...(disabled ? null : active ? elevation.pressed : lipWidth === LIP ? elevation.raised : elevation.pressed),
   };
 
   const face: ViewStyle = {
     flex: 1,
     alignSelf: 'stretch',
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   };
 
   const glyphColor = active ? colors.paper.cream : disabled ? colors.ink.faded : colors.ink.primary;
 
+  // The label sits directly on the tray (`colors.board.dark`/`board.light`),
+  // not on the cap — it needs a light tone to read there, not the dark-ink
+  // tones that work on paper. `paper.stained` keeps the disabled caption
+  // legible rather than vanishing into the board.
   const labelStyle: TextStyle = {
     fontFamily: typography.fontFamily.display,
     fontSize: typography.size.xs,
     letterSpacing: typography.letterSpacing.wide,
-    color: disabled ? colors.ink.faded : colors.ink.soft,
+    color: disabled ? colors.paper.stained : colors.paper.cream,
     textTransform: 'uppercase',
   };
 
@@ -133,18 +156,27 @@ export function ToolKey({
       accessibilityState={{ selected: active, disabled }}
       disabled={disabled}
       onPress={press}
+      onPressIn={() => setPressing(true)}
+      onPressOut={() => setPressing(false)}
       style={outer}
     >
-      <View testID={testID ? `${testID}-cap` : undefined} style={cap}>
-        {disabled ? (
-          <View style={face}>
-            <Feather name={ICON_GLYPH[icon]} size={22} color={glyphColor} />
-          </View>
-        ) : (
-          <LinearGradient colors={gradient} style={face}>
-            <Feather name={ICON_GLYPH[icon]} size={22} color={glyphColor} />
-          </LinearGradient>
-        )}
+      {/* This wrapper exists only so the badge positions off the cap's own
+          box, not the whole (taller, label-including) Pressable. It isn't
+          `overflow: hidden`, so the badge's overhang is never clipped — the
+          defect this replaces: the badge used to be a child of `cap`, which
+          clipped its top-right corner. */}
+      <View>
+        <View testID={testID ? `${testID}-cap` : undefined} style={cap}>
+          {disabled ? (
+            <View style={face}>
+              <Feather name={ICON_GLYPH[icon]} size={22} color={glyphColor} />
+            </View>
+          ) : (
+            <LinearGradient colors={gradient} style={face}>
+              <Feather name={ICON_GLYPH[icon]} size={22} color={glyphColor} />
+            </LinearGradient>
+          )}
+        </View>
         {showBadge ? (
           <View testID={testID ? `${testID}-badge` : undefined} style={badge}>
             <Text allowFontScaling={false} style={badgeText}>
