@@ -30,6 +30,16 @@ function fillFor(state: PlayCell): string {
   return colors.cell.empty; // 0 and 3 (wrong) sit on the empty surface; 3 shows a red ×
 }
 
+// Depth: empty cells are debossed into the page (light top/left, dark bottom/right).
+// Filled cells invert that — the ink block is raised above the page. A marked cell
+// (2) is a player assertion, not committed ink, so it keeps the debossed/sunken
+// treatment on its tinted surface. A wrong cell (3) is transient feedback sitting
+// on the empty surface, so it also stays debossed — only state 1 ever raises.
+function edgeColorsFor(state: PlayCell): { hi: string; lo: string } {
+  if (state === 1) return { hi: colors.cell.filledHi, lo: colors.cell.filledLo };
+  return { hi: colors.paper.highlight, lo: colors.cell.emptyBorder };
+}
+
 function PuzzleCellBase({
   state,
   isWrong = false,
@@ -47,6 +57,8 @@ function PuzzleCellBase({
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }, { translateX: shake.value }],
   }));
+
+  const { hi, lo } = edgeColorsFor(state);
 
   useEffect(() => {
     if (isWrong && !reduced) {
@@ -78,11 +90,12 @@ function PuzzleCellBase({
           height: size,
           backgroundColor: fillFor(state),
           borderWidth: 1,
-          borderColor: colors.cell.emptyBorder,
+          borderTopColor: hi,
+          borderLeftColor: hi,
           borderRightWidth: boldRight ? 2 : 1,
           borderBottomWidth: boldBottom ? 2 : 1,
-          borderRightColor: boldRight ? colors.ink.faded : colors.cell.emptyBorder,
-          borderBottomColor: boldBottom ? colors.ink.faded : colors.cell.emptyBorder,
+          borderRightColor: boldRight ? colors.ink.faded : lo,
+          borderBottomColor: boldBottom ? colors.ink.faded : lo,
           alignItems: 'center',
           justifyContent: 'center',
         },

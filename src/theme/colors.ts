@@ -66,6 +66,8 @@ const cell = {
   empty: paper.cream,
   emptyBorder: paper.shadow,
   filled: ink.primary,
+  filledHi: '#6B665F', // ink.primary lightened ~30% — the raised cell's lit top-left edge
+  filledLo: '#18140F', // ink.primary darkened ~45% — the raised cell's shadowed bottom-right edge
   marked: paper.aged,
   markGlyph: accent.stampRed,
   wrong: accent.stampRed,

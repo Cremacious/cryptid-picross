@@ -47,3 +47,26 @@ describe('PuzzleCell', () => {
     expect(screen.getByTestId('cell').props.accessibilityLabel).toBe('row 1, column 1, filled');
   });
 });
+
+describe('PuzzleCell depth', () => {
+  it('debosses an empty cell: light top edge, dark bottom edge', () => {
+    render(<PuzzleCell state={0} size={20} onPress={() => {}} testID="c" />);
+    const s = flat(screen.getByTestId('c').props.style);
+    expect(s.borderTopColor).toBe('#FBF4E2'); // paper.highlight
+    expect(s.borderBottomColor).not.toBe('#FBF4E2');
+  });
+
+  it('raises a filled cell: the ink block sits above the page', () => {
+    render(<PuzzleCell state={1} size={20} onPress={() => {}} testID="c" />);
+    const s = flat(screen.getByTestId('c').props.style);
+    expect(s.backgroundColor).toBe('#2B241B'); // cell.filled
+    expect(s.borderTopColor).not.toBe('#FBF4E2');
+  });
+
+  it('keeps the heavy five-cell separators readable', () => {
+    render(<PuzzleCell state={0} size={20} onPress={() => {}} boldRight boldBottom testID="c" />);
+    const s = flat(screen.getByTestId('c').props.style);
+    expect(s.borderRightWidth).toBe(2);
+    expect(s.borderBottomWidth).toBe(2);
+  });
+});
