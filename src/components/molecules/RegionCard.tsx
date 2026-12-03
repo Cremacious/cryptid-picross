@@ -31,7 +31,7 @@ export function RegionCard({ region, progress, isLocked, isComingSoon, onPress, 
       style={{ opacity: isLocked ? 0.45 : 1, marginVertical: spacing.xs }}
     >
       <PaperSurface
-        variant="aged"
+        material="sheet"
         padding="md"
         style={
           isComingSoon
@@ -45,7 +45,10 @@ export function RegionCard({ region, progress, isLocked, isComingSoon, onPress, 
             <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, color: colors.ink.primary, letterSpacing: typography.letterSpacing.wide }}>
               {region.name}
             </Text>
-            <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.faded, marginTop: spacing.xxs }}>
+            {/* ink.faded measures 3.77:1 on the sheet material's aged stop — under
+                AA for this 14pt italic caption. ink.soft clears 7.38:1 there,
+                same fix DividerTab already applies on the same material. */}
+            <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.soft, marginTop: spacing.xxs }}>
               {subtitle}
             </Text>
           </View>

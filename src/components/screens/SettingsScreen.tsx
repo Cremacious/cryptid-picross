@@ -20,8 +20,12 @@ export interface SettingsScreenProps {
 const APP_VERSION = '1.0.0';
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
+  // Every section label sits inside a `material="sheet"` card. ink.faded
+  // measures 3.77:1 on that material's aged stop — under AA for this sm
+  // label. ink.soft clears 7.38:1 there, the same fix DividerTab already
+  // applies on the same material for the same reason.
   return (
-    <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.sm, letterSpacing: typography.letterSpacing.wider, color: colors.ink.faded, textTransform: 'uppercase', marginBottom: spacing.sm }}>
+    <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.sm, letterSpacing: typography.letterSpacing.wider, color: colors.ink.soft, textTransform: 'uppercase', marginBottom: spacing.sm }}>
       {children}
     </Text>
   );
@@ -60,24 +64,24 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
         </Text>
       </View>
 
-      <PaperSurface variant="aged" padding="md">
+      <PaperSurface material="sheet" padding="md">
         <SectionLabel>Investigation Style</SectionLabel>
         <ModeToggle mode={mode} onChange={setMode} testID="settings-mode" />
       </PaperSurface>
 
-      <PaperSurface variant="aged" padding="md">
+      <PaperSurface material="sheet" padding="md">
         <SectionLabel>Sound &amp; Haptics</SectionLabel>
         <ToggleRow label="Sound" description="Ambient and effects" value={soundEnabled} onValueChange={setSoundEnabled} testID="settings-sound" />
         <Divider />
         <ToggleRow label="Haptics" description="Vibration feedback" value={hapticsEnabled} onValueChange={setHapticsEnabled} testID="settings-haptics" />
       </PaperSurface>
 
-      <PaperSurface variant="aged" padding="md">
+      <PaperSurface material="sheet" padding="md">
         <SectionLabel>Accessibility</SectionLabel>
         <ToggleRow label="Reduce Motion" description="Calmer animations" value={reduceMotion} onValueChange={setReduceMotion} testID="settings-reduce-motion" />
       </PaperSurface>
 
-      <PaperSurface variant="aged" padding="md">
+      <PaperSurface material="sheet" padding="md">
         <SectionLabel>Field Data</SectionLabel>
         <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.md, color: colors.ink.soft, marginBottom: spacing.sm }}>
           {`${solvedCount} sighting${solvedCount === 1 ? '' : 's'} confirmed`}
@@ -91,7 +95,7 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
         />
       </PaperSurface>
 
-      <PaperSurface variant="aged" padding="md">
+      <PaperSurface material="sheet" padding="md">
         <SectionLabel>Purchases</SectionLabel>
         <Button
           label={restoreBusy ? 'Restoring…' : 'Restore Purchases'}
@@ -102,9 +106,11 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
           testID="settings-restore"
         />
         {restoreStatus ? (
+          // ink.faded measures 3.77:1 on this card's sheet material (the aged
+          // stop) — under AA for this sm caption. ink.soft clears 7.38:1 there.
           <Text
             testID="settings-restore-status"
-            style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.faded, textAlign: 'center', marginTop: spacing.sm }}
+            style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.soft, textAlign: 'center', marginTop: spacing.sm }}
           >
             {restoreStatus}
           </Text>

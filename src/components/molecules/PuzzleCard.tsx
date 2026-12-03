@@ -40,10 +40,14 @@ export function PuzzleCard({
       onPress={onPress}
       style={{ marginVertical: spacing.xs }}
     >
-      <PaperSurface variant={isSolved ? 'cream' : 'aged'} padding="md" regionTint={isSolved ? colors.feedback.success : undefined}>
+      <PaperSurface material="sheet" padding="md" regionTint={isSolved ? colors.feedback.success : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.touchTarget + spacing.lg }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xs, letterSpacing: typography.letterSpacing.wider, color: colors.ink.faded }}>
+            {/* ink.faded measures 3.77:1 on the sheet material's aged stop — under
+                AA even for this xs caption. ink.soft clears 7.38:1 there (9.59:1
+                at the highlight stop), matching the fix DividerTab already applies
+                to its own caption on the same material for the same reason. */}
+            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xs, letterSpacing: typography.letterSpacing.wider, color: colors.ink.soft }}>
               {`SIGHTING ${pad3(puzzleNumber)}`}
             </Text>
             <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, color: colors.ink.primary, marginTop: spacing.xxs }}>
@@ -54,7 +58,7 @@ export function PuzzleCard({
               <TierBadge tier={tier} size="sm" />
             </View>
             {isSolved && bestTime !== undefined ? (
-              <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.faded, marginTop: spacing.xs }}>
+              <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.soft, marginTop: spacing.xs }}>
                 {`best ${formatTime(bestTime)}${bestMistakes !== undefined ? ` · ${bestMistakes} mistakes` : ''}`}
               </Text>
             ) : null}

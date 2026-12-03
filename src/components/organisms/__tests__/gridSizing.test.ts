@@ -100,6 +100,17 @@ describe('chrome parts reserve their own content at the Dynamic Type cap', () =>
     expect(column).toBeGreaterThan(layout.touchTarget);
   });
 
+  it('the status line reserves the LIVES/ELAPSED row at the chrome cap', () => {
+    // PuzzlePlayScreen's status row: a 14pt (typography.size.sm) line at
+    // lineHeight.snug (1.35), plus 2 * spacing.xxs vertical padding and
+    // 2 * border.hairline for the hairline box around it. Task 15 moved this
+    // row's Texts off allowFontScaling={false} onto the same cap as every
+    // other CHROME part, so it must reserve its content at the cap too.
+    const line = typography.size.sm * typography.lineHeight.snug * cap;
+    const row = line + spacing.xxs * 2 + border.hairline * 2;
+    expect(CHROME.status).toBeGreaterThanOrEqual(row);
+  });
+
   it('the tray reserves a tool key, cap plus caption, inside its own padding', () => {
     // PuzzleToolbar: PaperSurface padding="sm", and each ToolKey is a column
     // of the fixed cap, a spacing.xxs gap, and the scaling caption.

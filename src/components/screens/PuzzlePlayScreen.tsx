@@ -238,7 +238,7 @@ export function PuzzlePlayScreen({
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Text allowFontScaling={false} style={statusLabel}>
+          <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
             LIVES
           </Text>
           {/* The live heart's oxblood measures 3.76:1 on kraft: over 1.4.11's
@@ -256,7 +256,7 @@ export function PuzzlePlayScreen({
               <Text
                 key={i}
                 testID={`heart-${i}`}
-                allowFontScaling={false}
+                maxFontSizeMultiplier={typography.maxChromeScale}
                 style={{
                   fontSize: typography.size.sm,
                   lineHeight: typography.size.sm * typography.lineHeight.snug,
@@ -279,12 +279,12 @@ export function PuzzlePlayScreen({
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Text allowFontScaling={false} style={statusLabel}>
+          <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
             ELAPSED
           </Text>
           <Text
             testID="play-timer"
-            allowFontScaling={false}
+            maxFontSizeMultiplier={typography.maxChromeScale}
             style={{
               fontFamily: typography.fontFamily.display,
               fontSize: typography.size.sm,

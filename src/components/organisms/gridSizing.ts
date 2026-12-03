@@ -93,13 +93,16 @@ const PARTS = {
   // row over at ~1.08x and needs 49.2 at the chrome cap, which is what this
   // reserves rather than the 44 the row measures today.
   header: 50,
-  // The typed LIVES / ELAPSED line: measured 24.9 = 18.9 (pinned 14pt line)
-  // + 4 vertical padding + 2 hairline border. Every Text in it sets
-  // allowFontScaling={false}, so this part cannot grow at all — the one part
-  // here that is frozen rather than capped, because at 1.1pt of headroom no
-  // cap would fit. (Its 9pt micro-labels pin no lineHeight, but they are
-  // shorter than the 18.9 line that sets the row height either way.)
-  status: 26,
+  // The typed LIVES / ELAPSED line: measured 24.9 at default type = 18.9
+  // (the heart/timer line, pinned 14pt * lineHeight.snug 1.35) + 4 vertical
+  // padding (2 * spacing.xxs) + 2 hairline border (2 * border.hairline).
+  // Task 15 moved every Text in this row off allowFontScaling={false} onto
+  // the same typography.maxChromeScale cap every other CHROME part already
+  // carries — lives remaining and elapsed time are live state a player reads
+  // constantly, so freezing them at 14pt was a real accessibility cost the
+  // other parts didn't pay. At the cap the line is 18.9 * 1.2 = 22.68, so the
+  // part needs 22.68 + 6 = 28.68; 32 is what this reserves.
+  status: 32,
   // Tool tray: measured 68 natural = 38 ToolKey cap + 2 gap + 12 caption
   // + 16 tray padding (the key's own 44pt touch floor is already cleared by
   // its 52pt content). At the chrome cap the caption is 14.4, so the part
@@ -117,9 +120,6 @@ export const CHROME = {
 
 /** Reserved px per clue number: width in the row gutter, height in the column gutter. */
 const CLUE_UNIT = 13;
-/** Cells never go below this — below it a nonogram is genuinely untappable.
- *  layout.gridCellMin says 14 and is not read by anything; Task 15 reconciles them. */
-const CELL_MIN = 9;
 
 export function computeGridLayout(p: {
   windowWidth: number;
@@ -147,7 +147,7 @@ export function computeGridLayout(p: {
   const availH = p.windowHeight - CHROME.total - safeArea - colGutter;
   const byW = p.cols > 0 ? availW / p.cols : layout.gridCellMax;
   const byH = p.rows > 0 ? availH / p.rows : layout.gridCellMax;
-  const cellSize = Math.max(CELL_MIN, Math.min(layout.gridCellMax, Math.floor(Math.min(byW, byH))));
+  const cellSize = Math.max(layout.gridCellMin, Math.min(layout.gridCellMax, Math.floor(Math.min(byW, byH))));
   const clueFont = Math.max(8, Math.min(13, Math.round(cellSize * 0.82)));
   return { cellSize, rowGutter, colGutter, clueFont, clueLine: clueFont + 2 };
 }
