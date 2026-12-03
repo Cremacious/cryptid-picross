@@ -20,3 +20,22 @@ describe('Stamp', () => {
     expect(screen.getByTestId('stamp')).toBeTruthy();
   });
 });
+
+describe('Stamp states', () => {
+  it('reads UNVERIFIED while the puzzle is unsolved', () => {
+    render(<Stamp state="unverified" testID="s" />);
+    expect(screen.getByText('UNVERIFIED')).toBeTruthy();
+  });
+
+  it('flips to SIGHTING CONFIRMED when solved', () => {
+    const { rerender } = render(<Stamp state="unverified" testID="s" />);
+    rerender(<Stamp state="confirmed" testID="s" />);
+    expect(screen.getByText('SIGHTING CONFIRMED')).toBeTruthy();
+    expect(screen.queryByText('UNVERIFIED')).toBeNull();
+  });
+
+  it('still honours an explicit text prop for existing call sites', () => {
+    render(<Stamp text="SOLVED" testID="s" />);
+    expect(screen.getByText('SOLVED')).toBeTruthy();
+  });
+});

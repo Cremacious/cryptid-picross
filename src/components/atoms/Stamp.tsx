@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -10,7 +10,10 @@ import Animated, {
 import { colors, typography, spacing, radius, border, motion } from '@/theme';
 
 export interface StampProps {
-  text: string;
+  /** Explicit label. Ignored when `state` is supplied — `state` owns the text then. */
+  text?: string;
+  /** Drives the stamp as game state: faint "UNVERIFIED" while unsolved, slams to "SIGHTING CONFIRMED" on the win. */
+  state?: 'unverified' | 'confirmed';
   color?: 'red' | 'candle' | 'ink';
   rotation?: number;
   size?: 'sm' | 'md' | 'lg';
@@ -30,8 +33,17 @@ const FONT_SIZE: Record<NonNullable<StampProps['size']>, number> = {
   lg: typography.size['2xl'],
 };
 
+const STATE_TEXT = {
+  unverified: 'UNVERIFIED',
+  confirmed: 'SIGHTING CONFIRMED',
+} as const;
+
+/** Faint — reads as set dressing while the puzzle is still unsolved. */
+const UNVERIFIED_OPACITY = 0.66;
+
 export function Stamp({
   text,
+  state,
   color = 'red',
   rotation = -4,
   size = 'md',
@@ -41,6 +53,11 @@ export function Stamp({
   const c = COLOR[color];
   const reduced = useReducedMotion();
   const scale = useSharedValue(animateIn && !reduced ? 3 : 1);
+  // Seeded with the initial `state` so mounting already-`confirmed` (e.g.
+  // reopening a solved puzzle) is a bystander, not a transition — it reads
+  // as "already confirmed," not "just won." The slam is reserved for the
+  // live unverified -> confirmed flip.
+  const prevState = useRef(state);
 
   useEffect(() => {
     if (animateIn && !reduced) {
@@ -54,14 +71,33 @@ export function Stamp({
     }
   }, [animateIn, reduced, scale]);
 
+  useEffect(() => {
+    const justConfirmed = state === 'confirmed' && prevState.current !== 'confirmed';
+    prevState.current = state;
+    if (!justConfirmed) return;
+
+    if (reduced) {
+      scale.value = 1;
+      return;
+    }
+    const half = motion.duration.slow / 2;
+    scale.value = withSequence(
+      withTiming(0.9, { duration: half }),
+      withTiming(1, { duration: half }),
+    );
+  }, [state, reduced, scale]);
+
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${rotation}deg` }, { scale: scale.value }],
   }));
 
+  const label = state ? STATE_TEXT[state] : text ?? '';
+  const opacity = state === 'unverified' ? UNVERIFIED_OPACITY : 1;
+
   return (
     <Animated.View
       testID={testID}
-      style={[styles.box, { borderColor: c }, animStyle]}
+      style={[styles.box, { borderColor: c, opacity }, animStyle]}
     >
       <Text
         allowFontScaling={false}
@@ -73,7 +109,7 @@ export function Stamp({
           textTransform: 'uppercase',
         }}
       >
-        {text}
+        {label}
       </Text>
     </Animated.View>
   );
