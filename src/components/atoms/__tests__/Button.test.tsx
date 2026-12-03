@@ -70,4 +70,57 @@ describe('Button depth', () => {
     render(<Button label="x" onPress={() => {}} size="sm" testID="b" />);
     expect(flat(screen.getByTestId('b')).minHeight).toBeGreaterThanOrEqual(layout.touchTarget);
   });
+
+  // Regression coverage for a review finding: the container had no
+  // `backgroundColor`, so the band opened up by `paddingTop`/`paddingBottom`
+  // (pressed, or permanently on disabled/loading) revealed the bare page
+  // instead of the lip undercoat. `getComputedStyle` in a browser can't
+  // surface a transparent strip the way a direct style assertion can.
+  it('backs the container with a real colour at rest, never a transparent gap', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    const bg = flat(screen.getByTestId('b')).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  it('keeps that same real background while pressed', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    const node = screen.getByTestId('b');
+    fireEvent(node, 'pressIn');
+    const bg = flat(node).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  it('keeps that same real background while disabled', () => {
+    render(<Button label="Continue" onPress={() => {}} disabled testID="b" />);
+    const bg = flat(screen.getByTestId('b')).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  it('keeps that same real background while loading', () => {
+    render(<Button label="Continue" onPress={() => {}} loading testID="b" />);
+    const bg = flat(screen.getByTestId('b')).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  // Regression coverage for a review finding: a disabled button's content
+  // box sat 4px lower than a resting button's (padding went entirely to
+  // `paddingTop` even with no lip to collapse into), so a disabled label
+  // looked more "pressed" than an actually-held button. Height is constant
+  // (44) in both states, so comparing `paddingTop` alone is enough — the top
+  // border width never changes between states.
+  it('keeps the label at the same vertical offset whether resting or disabled', () => {
+    const resting = render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    const restingPaddingTop = flat(resting.getByTestId('b')).paddingTop;
+    resting.unmount();
+
+    const disabled = render(<Button label="Continue" onPress={() => {}} disabled testID="b" />);
+    const disabledPaddingTop = flat(disabled.getByTestId('b')).paddingTop;
+
+    expect(disabledPaddingTop).toBe(restingPaddingTop);
+    expect(disabledPaddingTop).toBe(0);
+  });
 });

@@ -104,12 +104,18 @@ export function Button({
 
   const container: ViewStyle = {
     minHeight: Math.max(HEIGHT[size], layout.touchTarget), // never below the touch target floor
+    backgroundColor: p.lip, // the well the face sits in/travels into — never bare page
     borderColor: p.frame,
     borderWidth: border.thick,
     borderBottomWidth: lipWidth,
     borderBottomColor: p.lip,
     borderRadius: radius.md,
-    paddingTop: LIP - lipWidth, // the face travels down instead of the button resizing
+    // The face travels down into the lip instead of the button resizing, but
+    // an inactive button has no lip to collapse into — its padding goes to
+    // the bottom instead, so the content box stays the same height (38) and
+    // the label's top offset matches rest (2), not a pressed-looking offset.
+    paddingTop: inactive ? 0 : LIP - lipWidth,
+    paddingBottom: inactive ? LIP : 0,
     alignItems: 'center',
     justifyContent: 'center',
     opacity: disabled ? 0.4 : 1,
