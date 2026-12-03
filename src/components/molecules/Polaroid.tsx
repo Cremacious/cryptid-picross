@@ -83,13 +83,15 @@ export function Polaroid({
   }));
 
   return (
-    // Outer/inner split (same reasoning as ToolKey.tsx's cap and
-    // PuzzleToolbar.tsx's tray wrapper): RN maps `overflow: 'hidden'` to iOS
-    // `clipsToBounds`, which clips a layer's own cast shadow. The polaroid
+    // Outer/inner split (same reasoning as ToolKey.tsx's cap/face, and the
+    // one PaperSurface now makes internally): RN maps `overflow: 'hidden'` to
+    // iOS `clipsToBounds`, which clips a layer's own cast shadow. The polaroid
     // needs both — a clip (to guard against a caption that can't wrap, e.g.
     // one long unbreakable token) and a cast shadow (it's paper resting on
     // the dark reveal backdrop) — so the shadow lives on this unclipped
-    // outer node and the clip lives on the inner one.
+    // outer node and the clip lives on the inner one. The polaroid is a flat
+    // `paper.highlight` lip rather than one of the three materials, so it
+    // builds its own box instead of delegating to PaperSurface.
     <Animated.View
       style={[
         {
@@ -113,18 +115,23 @@ export function Polaroid({
           alignItems: 'center',
         }}
       >
-        {/* Fixed to the grid's own width (cols * pixel) — see the
-            `frameWidth` comment above. `alignItems: 'center'` on the frame
-            is belt-and-suspenders: with an explicit width this box is
-            already exactly the art's size, but it keeps the grid centred
-            rather than flex-start-hugging the left edge if that ever
-            changes. */}
+        {/* Sized so the art box's CONTENT width is the grid's own width
+            (cols * pixel) — see the `frameWidth` comment above, which already
+            assumes exactly this. Yoga is border-box, so `width: artWidth`
+            with `padding: spacing.xs` would give the content box
+            `cols * pixel - 8` and the grid rows would bleed 4px past the
+            cream matte on each side; the padding has to be added back into
+            the width. Same border-box class of bug Task 12 fixed on the
+            frame. `alignItems: 'center'` is belt-and-suspenders: with an
+            explicit width this box is already exactly the art's size, but it
+            keeps the grid centred rather than flex-start-hugging the left
+            edge if that ever changes. */}
         <View
           testID={testID ? `${testID}-art` : undefined}
           style={{
             backgroundColor: colors.paper.cream,
             padding: spacing.xs,
-            width: artWidth,
+            width: artWidth + spacing.xs * 2,
             alignItems: 'center',
           }}
         >

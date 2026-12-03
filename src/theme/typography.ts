@@ -70,6 +70,13 @@ const weight = {
  * `PuzzleCell`), i.e. an effective 1.0, so capping is strictly more
  * accessible than the pattern it replaces. Body prose — field entries, case
  * text, anything in a scrolling container — must keep scaling without a cap.
+ *
+ * One narrow exception to "fixed-height": the paywall's unlock button opts in
+ * via `Button`'s `maxLabelFontScale`, because its label is already near the
+ * edge of its *width* at default type and `adjustsFontSizeToFit` has only
+ * `minimumFontScale` 0.8 of room to recover. That is per-call-site and
+ * deliberate — `Button` itself does not cap, so the other ten production
+ * buttons scale without a ceiling.
  */
 const maxChromeScale = 1.2;
 

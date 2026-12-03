@@ -5,8 +5,13 @@
  * If a color you need doesn't exist here, add it here first.
  *
  * Aesthetic: "aged notebook, quietly atmospheric." Warm paper backgrounds,
- * dark warm ink, muted oxblood accents. Saturated color enters only through
- * per-region tints. See design/DESIGN_TOKENS.md for rationale + contrast data.
+ * dark warm ink, muted oxblood accents. Saturated color is rationed, not
+ * banned: besides the per-region tints (which live in src/content/regions/*.json,
+ * not here), it enters through the `accent`, `field`, `tier`, `control` and
+ * `feedback` groups below — Task 1 gave tiers and controls their own tokens so
+ * they stopped borrowing a region's identity. Every one of those is a muted,
+ * warm hue used on small areas and always paired with a label or a glyph.
+ * See design/DESIGN_TOKENS.md for rationale + contrast data.
  */
 
 /** Paper — background surfaces, light → dark tonal ramp. */
@@ -79,8 +84,9 @@ const cell = {
 /** Warm shadow — never a cold gray drop-shadow. Big part of the "cozy but polished" feel. */
 const shadow = {
   color: '#8A7443',
-  // React Native shadow recipe for `elevated` surfaces:
-  // shadowColor: shadow.color, shadowOffset {0,2}, shadowOpacity 0.15, shadowRadius 6
+  // The offset/opacity/radius recipes that use this colour live in
+  // elevation.ts (`raised`, `sheet`, `tray`, `pressed`) — one definition each,
+  // never re-typed at a call site.
 } as const;
 
 /** Dark pressed fibreboard — the tool tray. */

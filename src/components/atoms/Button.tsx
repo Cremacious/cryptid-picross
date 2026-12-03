@@ -25,6 +25,20 @@ export interface ButtonProps {
    * node can be asserted on directly (e.g. its `numberOfLines`). Optional —
    * most callers only need `testID` on the pressable itself. */
   labelTestID?: string;
+  /**
+   * `maxFontSizeMultiplier` for the label. Left unset, the label scales with
+   * Dynamic Type without a ceiling, which is right for a button: it is not
+   * fixed-height chrome (`minHeight` is a floor, and the row grows), so there
+   * is no reserved box for the label to overflow.
+   *
+   * Pass `typography.maxChromeScale` only on a button whose label is already
+   * close to the edge of its width at default type — in this app that is the
+   * paywall's "UNLOCK EVERYTHING — $1.99", where the cap keeps
+   * `adjustsFontSizeToFit` inside its 0.8 `minimumFontScale` instead of
+   * asking it to claw back a user's accessibility size as well as the
+   * label's own length.
+   */
+  maxLabelFontScale?: number;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -86,6 +100,7 @@ export function Button({
   accessibilityHint,
   testID,
   labelTestID,
+  maxLabelFontScale,
 }: ButtonProps) {
   const p = palette(variant);
   const scale = useSharedValue(1);
@@ -192,15 +207,12 @@ export function Button({
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.8}
-            // Caps Dynamic Type growth so adjustsFontSizeToFit only ever has
-            // to claw back a small amount (within its 0.8 minimumFontScale)
-            // instead of a user's accessibility text size first ballooning
-            // the label and then needing a much harder shrink. Same cap
-            // `typography.maxChromeScale` already uses for other one-line,
-            // size-sensitive text (ToolKey, DividerTab, PuzzlePlayScreen's
-            // header) — still more generous than the blanket
-            // `allowFontScaling={false}` pattern it's named alongside.
-            maxFontSizeMultiplier={typography.maxChromeScale}
+            // Opt-in, per button (see `maxLabelFontScale`). Capping every
+            // button at 1.2x was an app-wide Dynamic Type ceiling paid by all
+            // 11 production buttons to buy headroom for one paywall label;
+            // `typography.maxChromeScale` is documented as the ceiling for
+            // *fixed-height chrome*, and a Button is not that.
+            maxFontSizeMultiplier={maxLabelFontScale}
             style={text}
           >
             {label}

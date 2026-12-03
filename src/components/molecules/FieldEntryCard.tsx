@@ -19,7 +19,12 @@ export function FieldEntryCard({ entry, thumbnail, variant = 'reveal', testID }:
   const bodySize = variant === 'index' ? typography.size.sm : typography.size.md;
 
   return (
-    <PaperSurface variant="aged" padding="md" testID={testID} style={{ position: 'relative' }}>
+    // `material="sheet"` rather than the old `variant="aged"`: the two resolve
+    // to the identical gradient (paper.highlight -> paper.aged), so this is a
+    // pure gain of `elevation.sheet` with no colour change. The reveal
+    // screen's payoff block was the last shadowless rectangle left after the
+    // Task 15 sweep.
+    <PaperSurface material="sheet" padding="md" testID={testID} style={{ position: 'relative' }}>
       {isVictorian ? (
         <Text
           testID={`${testID}-victorian`}

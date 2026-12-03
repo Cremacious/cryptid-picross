@@ -71,6 +71,9 @@ export function PaywallScreen({
           onPress={onPurchaseUnlock}
           testID="paywall-unlock"
           labelTestID="paywall-unlock-label"
+          // The one button in the app whose label is near the edge of its
+          // width at default type — see Button's `maxLabelFontScale`.
+          maxLabelFontScale={typography.maxChromeScale}
         />
         <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.faded, textAlign: 'center' }}>
           One-time purchase · unlocks all 5 regions
