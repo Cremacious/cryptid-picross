@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { colors, typography, spacing, radius, layout, elevation } from '@/theme';
+import { colors, typography, spacing, layout } from '@/theme';
 import { Button, PaperSurface, Stamp } from '@/components/atoms';
 
 export interface MainMenuScreenProps {
@@ -59,74 +59,67 @@ export function MainMenuScreen({
         </View>
 
         {/* The field book — the home screen's one hero object, and what the
-            "nothing floats" rule exists to demonstrate: a cast shadow lives on
-            this outer, unclipped wrapper, while the PaperSurface inside is
-            handed `elevation.pressed` to suppress its own (clipped) copy.
-            PaperSurface fuses `overflow: 'hidden'` (clips its gradient + grain
-            to the radius) onto the same node as its material's elevation, and
-            RN maps that overflow to iOS `clipsToBounds`, which clips a layer's
-            own shadow — the same split ToolKey/PuzzleToolbar/Polaroid make. */}
-        <View
+            "nothing floats" rule exists to demonstrate. The surface casts its
+            own `material.sheet` shadow now that PaperSurface keeps the clip off
+            the node that carries the elevation, so there is no wrapper here:
+            the explicit box from `layout.book` and the tilt go straight onto
+            the surface. */}
+        <PaperSurface
+          material="sheet"
+          padding="lg"
           testID="menu-book"
-          style={[
-            {
-              width: layout.book.width,
-              height: layout.book.height,
-              borderRadius: radius.md,
-              backgroundColor: colors.paper.aged,
-              transform: [{ rotate: '-1.5deg' }],
-            },
-            elevation.sheet,
-          ]}
+          style={{
+            width: layout.book.width,
+            height: layout.book.height,
+            transform: [{ rotate: '-1.5deg' }],
+          }}
         >
-          <PaperSurface material="sheet" padding="lg" style={[elevation.pressed, { flex: 1 }]}>
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-around' }}>
-              {/* Fixed-size chrome (the book's box is a constant 260x340 from
-                  `layout.book`), so this label is capped at Task 11's
-                  `maxChromeScale` rather than left to scale freely — the same
-                  reasoning as ToolKey's caption. The Stamp below keeps its own
-                  existing `allowFontScaling={false}` convention; this text is
-                  new, so it gets the cap instead of the older hard freeze. */}
-              <Text
-                allowFontScaling
-                maxFontSizeMultiplier={typography.maxChromeScale}
-                style={{
-                  fontFamily: typography.fontFamily.display,
-                  fontSize: typography.size.sm,
-                  letterSpacing: typography.letterSpacing.wider,
-                  color: colors.ink.primary,
-                  textTransform: 'uppercase',
-                }}
-              >
-                Case Log
-              </Text>
-              {/* A progress tally, not a win — deliberately not `state`
-                  ('unverified' | 'confirmed' reads as the puzzle win moment).
-                  `ink` keeps it muted rather than borrowing the oxblood used
-                  for Expert/destructive accents. */}
-              <Stamp
-                text={`${solvedCount} / ${totalCount} SIGHTINGS`}
-                color="ink"
-                size="sm"
-                rotation={-3}
-                testID="menu-book-stamp"
-              />
-              <Text
-                allowFontScaling
-                maxFontSizeMultiplier={typography.maxChromeScale}
-                style={{
-                  fontFamily: typography.fontFamily.bodyItalic,
-                  fontStyle: 'italic',
-                  fontSize: typography.size.xs,
-                  color: colors.ink.soft,
-                  textAlign: 'center',
-                }}
-              >
-                Sightings logged to date
-              </Text>
-            </View>
-          </PaperSurface>
-        </View>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-around' }}>
+            {/* Fixed-size chrome (the book's box is a constant 260x340 from
+                `layout.book`), so this label is capped at Task 11's
+                `maxChromeScale` rather than left to scale freely — the same
+                reasoning as ToolKey's caption. The Stamp below keeps its own
+                existing `allowFontScaling={false}` convention; this text is
+                new, so it gets the cap instead of the older hard freeze. */}
+            <Text
+              allowFontScaling
+              maxFontSizeMultiplier={typography.maxChromeScale}
+              style={{
+                fontFamily: typography.fontFamily.display,
+                fontSize: typography.size.sm,
+                letterSpacing: typography.letterSpacing.wider,
+                color: colors.ink.primary,
+                textTransform: 'uppercase',
+              }}
+            >
+              Case Log
+            </Text>
+            {/* A progress tally, not a win — deliberately not `state`
+                ('unverified' | 'confirmed' reads as the puzzle win moment).
+                `ink` keeps it muted rather than borrowing the oxblood used
+                for Expert/destructive accents. */}
+            <Stamp
+              text={`${solvedCount} / ${totalCount} SIGHTINGS`}
+              color="ink"
+              size="sm"
+              rotation={-3}
+              testID="menu-book-stamp"
+            />
+            <Text
+              allowFontScaling
+              maxFontSizeMultiplier={typography.maxChromeScale}
+              style={{
+                fontFamily: typography.fontFamily.bodyItalic,
+                fontStyle: 'italic',
+                fontSize: typography.size.xs,
+                color: colors.ink.soft,
+                textAlign: 'center',
+              }}
+            >
+              Sightings logged to date
+            </Text>
+          </View>
+        </PaperSurface>
 
         <View style={{ width: '100%', gap: spacing.md, marginBottom: spacing['2xl'] }}>
           {showContinue ? (

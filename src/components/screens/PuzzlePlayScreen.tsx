@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, typography, spacing, radius, border, material, elevation } from '@/theme';
+import { colors, typography, spacing, radius, border, elevation } from '@/theme';
 import { Puzzle } from '@/engine';
 import { useUiStore, useProgressStore, MISTAKE_LIMIT } from '@/state';
 import { IconButton, Button, PaperSurface, Stamp } from '@/components/atoms';
@@ -39,17 +38,14 @@ const pad3 = (n: number) => String(n).padStart(3, '0');
  * much as possible", so every non-board element is budgeted in `CHROME` and
  * nothing is allowed to grow unbounded.
  *
- * Why the ground is a bare `LinearGradient` and not a full-bleed
- * `PaperSurface`: `PaperSurface` wraps its gradient in an outer `View` and
- * gives the gradient no flex, so the gradient is always content-height. That
- * is exactly right for a card cut to its content and exactly wrong for a
- * screen ground that must fill the window while containing a `flex: 1` child.
- * Teaching `PaperSurface` to fill its parent means unpicking the single node
- * it fuses radius/overflow/elevation onto, which is out of this task's scope
- * (Task 15 sweeps the layout tokens). The cost is that the folder ground has
- * the kraft gradient but not the kraft grain — the three surfaces actually
- * sitting on it (tab, sheet, tray) all carry their own grain, so the texture
- * is still in the picture.
+ * The ground is a full-bleed `PaperSurface`, so the folder has the kraft grain
+ * and not just the kraft gradient. That became possible once `PaperSurface`
+ * stopped fusing radius/overflow/elevation onto one node: its clip node and
+ * gradient now carry `flexGrow: 1`, which is inert while the surface is
+ * content-height (a card cut to its content) and fills when the surface has a
+ * definite height — here, `flex: 1` against the window. The safe-area padding
+ * sits on the inner `play-rows` column rather than on the surface's `style`, so
+ * the kraft still bleeds under the notch and the home indicator.
  */
 export function PuzzlePlayScreen({
   puzzle,
@@ -136,227 +132,237 @@ export function PuzzlePlayScreen({
   };
 
   return (
-    <LinearGradient
-      colors={material.kraft.gradient}
-      style={{
-        flex: 1,
-        paddingTop: insets.top + spacing.xs,
-        paddingBottom: insets.bottom + spacing.xs,
-      }}
+    <PaperSurface
+      material="kraft"
+      padding="none"
+      testID="play-folder"
+      // `borderRadius: 0` because this surface is the device rectangle, not a
+      // cut card — PaperSurface's default `radius.md` would notch all four
+      // screen corners and show the page through them. `elevation.pressed`
+      // because the folder is the bottom-most surface on the screen: there is
+      // nothing underneath for it to cast onto, and material.kraft's `raised`
+      // lift would be a full-screen shadow layer that never renders.
+      style={{ flex: 1, borderRadius: 0, ...elevation.pressed }}
     >
-      {/* The divider tab — a tab, so it is cut to its label and sits flush
-          left rather than spanning the folder. */}
-      <View style={{ paddingHorizontal: spacing.md, alignItems: 'flex-start' }}>
-        <DividerTab
-          testID="play-tab"
-          regionName={regionName}
-          tint={regionTint}
-          index={indexInRegion}
-          total={regionTotal}
-        />
-      </View>
-
-      {/* Title row — on the folder, not on the card. */}
+      {/* The five chrome rows, in `CHROME`'s own order: tab, header, status,
+          board, tray. Every margin between them is a term in
+          `CHROME_PADDING.gaps`, which is hand-summed and cannot see a sixth
+          row being added — so PuzzlePlayScreen.test.tsx asserts this node's
+          child count, and a new row fails that test instead of silently
+          pushing the board's bottom cells under the tray. */}
       <View
-        testID="play-header"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.sm,
-          paddingHorizontal: spacing.md,
-          marginTop: spacing.xs,
-        }}
-      >
-        <IconButton icon="back" variant="default" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {/* Title and subtitle scale, but capped. At default type the row's
-              height is the back IconButton's fixed 44pt floor and this column
-              measures 41 (23 + 18), so it does not drive the row — but it
-              takes over at about 1.08x and reaches 55 at iOS xxxLarge (1.35x,
-              reachable from Display & Brightness with no accessibility
-              setting), which is 9pt past what CHROME.header reserves. */}
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={typography.maxChromeScale}
-            style={{
-              fontFamily: typography.fontFamily.display,
-              fontSize: typography.size.lg,
-              lineHeight: typography.size.lg * typography.lineHeight.tight,
-              letterSpacing: typography.letterSpacing.wide,
-              // ink.primary on kraft: 8.57:1 (paper.stained) / 6.28:1
-              // (paper.shadow), 8.39:1 where it actually renders. AAA at
-              // every point of the gradient.
-              color: colors.ink.primary,
-              textTransform: 'uppercase',
-            }}
-          >
-            {`Sighting ${pad3(puzzle.metadata.order)}`}
-          </Text>
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={typography.maxChromeScale}
-            style={{
-              fontFamily: typography.fontFamily.bodyItalic,
-              fontStyle: 'italic',
-              fontSize: typography.size.xs,
-              // Pinned so the header's measured height (and therefore
-              // CHROME.header) does not move with platform font metrics.
-              lineHeight: typography.size.xs * typography.lineHeight.normal,
-              // Was ink.faded when this line sat on cream (3.9:1). On kraft
-              // that drops to 3.01:1 / 2.21:1 — well under AA for a 12pt
-              // caption — so this moved to ink.soft, which measures 5.77:1
-              // where it renders.
-              color: colors.ink.soft,
-            }}
-          >
-            {puzzle.subtitle}
-          </Text>
-        </View>
-        <TierBadge tier={puzzle.difficulty.tier} />
-      </View>
-
-      {/* One typed status line instead of two stacked rows. No fill: the text
-          reads directly off the kraft, so the contrast notes above are the
-          real numbers rather than ones measured on a cream strip. */}
-      <View
-        testID="play-status"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginTop: spacing.xs,
-          marginHorizontal: spacing.md,
-          paddingHorizontal: spacing.sm,
-          paddingVertical: spacing.xxs,
-          borderRadius: radius.xs,
-          borderWidth: border.hairline,
-          // 2.95:1 on kraft. Purely decorative — a typed box around the line,
-          // carrying no information of its own — so 1.4.11's 3:1 floor for
-          // meaningful graphics does not apply, and paper.shadow (the darker
-          // kraft stop itself) would have been invisible.
-          borderColor: colors.ink.faded,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
-            LIVES
-          </Text>
-          {/* The live heart's oxblood measures 3.76:1 on kraft: over 1.4.11's
-              3:1 floor for a meaningful graphic, under 4.5:1 for small text.
-              It is read as a graphic, and it is not the only channel — the
-              glyph differs between states and the group carries a spoken
-              count — so the tone stays the one token the app uses for lives
-              everywhere else rather than inventing a darker red. */}
-          <View
-            testID="play-lives"
-            accessibilityLabel={`${heartsLeft} of ${MISTAKE_LIMIT} mistakes remaining`}
-            style={{ flexDirection: 'row', gap: spacing.xxs }}
-          >
-            {Array.from({ length: MISTAKE_LIMIT }).map((_, i) => (
-              <Text
-                key={i}
-                testID={`heart-${i}`}
-                maxFontSizeMultiplier={typography.maxChromeScale}
-                style={{
-                  fontSize: typography.size.sm,
-                  lineHeight: typography.size.sm * typography.lineHeight.snug,
-                  // A spent life used to be paper.shadow — which is the dark
-                  // end of the kraft gradient itself, so on this ground it is
-                  // invisible — and then ink.faded, which measures 2.95:1
-                  // here, under the 3:1 floor for a graphic that carries
-                  // meaning. ink.soft clears 5.77:1. It is nominally a
-                  // stronger tone than the live heart's oxblood (3.76:1),
-                  // but the state is carried by the glyph (solid heart vs
-                  // outline), not by weight, and an outline covers far less
-                  // area than a solid of the same colour.
-                  color: i < heartsLeft ? colors.accent.stampRed : colors.ink.soft,
-                }}
-              >
-                {i < heartsLeft ? '♥' : '♡'}
-              </Text>
-            ))}
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
-            ELAPSED
-          </Text>
-          <Text
-            testID="play-timer"
-            maxFontSizeMultiplier={typography.maxChromeScale}
-            style={{
-              fontFamily: typography.fontFamily.display,
-              fontSize: typography.size.sm,
-              lineHeight: typography.size.sm * typography.lineHeight.snug,
-              color: colors.ink.primary,
-            }}
-          >
-            {formatTime(elapsed)}
-          </Text>
-        </View>
-      </View>
-
-      {/* The board. `flex: 1` lives on this wrapper so the card itself stays
-          cut to its content — a sheet of paper, not a stretched panel. */}
-      <View
+        testID="play-rows"
         style={{
           flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingHorizontal: spacing.sm,
-          marginTop: spacing.xs,
+          paddingTop: insets.top + spacing.xs,
+          paddingBottom: insets.bottom + spacing.xs,
         }}
       >
-        {/* The shadow caster. It is separate from the PaperSurface for the
-            same reason as in PuzzleToolbar: PaperSurface's `overflow: hidden`
-            (which clips its gradient and grain to the radius) also clips its
-            own cast shadow on iOS. This node is opaque, unclipped, and carries
-            the rotation so the card and its shadow tilt together — while the
-            screen and the grid inside it stay square. */}
-        <View
-          style={[
-            {
-              borderRadius: radius.md,
-              backgroundColor: colors.paper.highlight,
-              transform: [{ rotate: '-0.4deg' }],
-            },
-            elevation.sheet,
-          ]}
-        >
-          <PaperSurface material="sheet" padding="sm" testID="play-card" style={elevation.pressed}>
-            <PuzzleGrid puzzle={puzzle} mode={mode} onWin={handleWin} safeArea={safeArea} />
-          </PaperSurface>
+        {/* The divider tab — a tab, so it is cut to its label and sits flush
+            left rather than spanning the folder. */}
+        <View style={{ paddingHorizontal: spacing.md, alignItems: 'flex-start' }}>
+          <DividerTab
+            testID="play-tab"
+            regionName={regionName}
+            tint={regionTint}
+            index={indexInRegion}
+            total={regionTotal}
+          />
+        </View>
 
-          {/* Absolutely positioned over the card's bottom-right corner, so it
-              costs the board no height. It is a child of the unclipped wrapper
-              rather than of the PaperSurface, so its overhang is not cut off. */}
-          <View
-            pointerEvents="none"
-            style={{ position: 'absolute', right: -spacing.xs, bottom: -spacing.xs }}
-          >
-            <Stamp
-              testID="play-stamp"
-              state={status === 'won' ? 'confirmed' : 'unverified'}
-              size="sm"
-              rotation={-7}
-            />
+        {/* Title row — on the folder, not on the card. */}
+        <View
+          testID="play-header"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.md,
+            marginTop: spacing.xs,
+          }}
+        >
+          <IconButton icon="back" variant="default" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {/* Title and subtitle scale, but capped. At default type the row's
+                height is the back IconButton's fixed 44pt floor and this column
+                measures 41 (23 + 18), so it does not drive the row — but it
+                takes over at about 1.08x and reaches 55 at iOS xxxLarge (1.35x,
+                reachable from Display & Brightness with no accessibility
+                setting), which is 9pt past what CHROME.header reserves. */}
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={typography.maxChromeScale}
+              style={{
+                fontFamily: typography.fontFamily.display,
+                fontSize: typography.size.lg,
+                lineHeight: typography.size.lg * typography.lineHeight.tight,
+                letterSpacing: typography.letterSpacing.wide,
+                // ink.primary on kraft: 8.57:1 (paper.stained) / 6.28:1
+                // (paper.shadow), 8.39:1 where it actually renders. AAA at
+                // every point of the gradient.
+                color: colors.ink.primary,
+                textTransform: 'uppercase',
+              }}
+            >
+              {`Sighting ${pad3(puzzle.metadata.order)}`}
+            </Text>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={typography.maxChromeScale}
+              style={{
+                fontFamily: typography.fontFamily.bodyItalic,
+                fontStyle: 'italic',
+                fontSize: typography.size.xs,
+                // Pinned so the header's measured height (and therefore
+                // CHROME.header) does not move with platform font metrics.
+                lineHeight: typography.size.xs * typography.lineHeight.normal,
+                // Was ink.faded when this line sat on cream (3.9:1). On kraft
+                // that drops to 3.01:1 / 2.21:1 — well under AA for a 12pt
+                // caption — so this moved to ink.soft, which measures 5.77:1
+                // where it renders.
+                color: colors.ink.soft,
+              }}
+            >
+              {puzzle.subtitle}
+            </Text>
+          </View>
+          <TierBadge tier={puzzle.difficulty.tier} />
+        </View>
+
+        {/* One typed status line instead of two stacked rows. No fill: the text
+            reads directly off the kraft, so the contrast notes above are the
+            real numbers rather than ones measured on a cream strip. */}
+        <View
+          testID="play-status"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginTop: spacing.xs,
+            marginHorizontal: spacing.md,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xxs,
+            borderRadius: radius.xs,
+            borderWidth: border.hairline,
+            // 2.95:1 on kraft. Purely decorative — a typed box around the line,
+            // carrying no information of its own — so 1.4.11's 3:1 floor for
+            // meaningful graphics does not apply, and paper.shadow (the darker
+            // kraft stop itself) would have been invisible.
+            borderColor: colors.ink.faded,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
+              LIVES
+            </Text>
+            {/* The live heart's oxblood measures 3.76:1 on kraft: over 1.4.11's
+                3:1 floor for a meaningful graphic, under 4.5:1 for small text.
+                It is read as a graphic, and it is not the only channel — the
+                glyph differs between states and the group carries a spoken
+                count — so the tone stays the one token the app uses for lives
+                everywhere else rather than inventing a darker red. */}
+            <View
+              testID="play-lives"
+              accessibilityLabel={`${heartsLeft} of ${MISTAKE_LIMIT} mistakes remaining`}
+              style={{ flexDirection: 'row', gap: spacing.xxs }}
+            >
+              {Array.from({ length: MISTAKE_LIMIT }).map((_, i) => (
+                <Text
+                  key={i}
+                  testID={`heart-${i}`}
+                  maxFontSizeMultiplier={typography.maxChromeScale}
+                  style={{
+                    fontSize: typography.size.sm,
+                    lineHeight: typography.size.sm * typography.lineHeight.snug,
+                    // A spent life used to be paper.shadow — which is the dark
+                    // end of the kraft gradient itself, so on this ground it is
+                    // invisible — and then ink.faded, which measures 2.95:1
+                    // here, under the 3:1 floor for a graphic that carries
+                    // meaning. ink.soft clears 5.77:1. It is nominally a
+                    // stronger tone than the live heart's oxblood (3.76:1),
+                    // but the state is carried by the glyph (solid heart vs
+                    // outline), not by weight, and an outline covers far less
+                    // area than a solid of the same colour.
+                    color: i < heartsLeft ? colors.accent.stampRed : colors.ink.soft,
+                  }}
+                >
+                  {i < heartsLeft ? '♥' : '♡'}
+                </Text>
+              ))}
+            </View>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
+              ELAPSED
+            </Text>
+            <Text
+              testID="play-timer"
+              maxFontSizeMultiplier={typography.maxChromeScale}
+              style={{
+                fontFamily: typography.fontFamily.display,
+                fontSize: typography.size.sm,
+                lineHeight: typography.size.sm * typography.lineHeight.snug,
+                color: colors.ink.primary,
+              }}
+            >
+              {formatTime(elapsed)}
+            </Text>
           </View>
         </View>
-      </View>
 
-      {/* The tray. */}
-      <View style={{ paddingHorizontal: spacing.sm, marginTop: spacing.sm }}>
-        <PuzzleToolbar
-          activeTool={tool}
-          mode={mode}
-          onToolChange={setTool}
-          onUndo={undo}
-          onHint={handleHint}
-          canUndo={historyLength > 0}
-          hintCount={hintsRemaining}
-          testID="play-toolbar"
-        />
+        {/* The board. `flex: 1` lives on this wrapper so the card itself stays
+            cut to its content — a sheet of paper, not a stretched panel. */}
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: spacing.sm,
+            marginTop: spacing.xs,
+          }}
+        >
+          {/* Not a shadow caster — the card carries its own `material.sheet`
+              lift now. This wrapper exists only to be the positioning context
+              the stamp hangs off, and to carry the rotation so the card and its
+              shadow tilt together while the screen and the grid inside it stay
+              square. */}
+          <View style={{ transform: [{ rotate: '-0.4deg' }] }}>
+            <PaperSurface material="sheet" padding="sm" testID="play-card">
+              <PuzzleGrid puzzle={puzzle} mode={mode} onWin={handleWin} safeArea={safeArea} />
+            </PaperSurface>
+
+            {/* Absolutely positioned over the card's bottom-right corner, so it
+                costs the board no height. It is a child of this unclipped
+                wrapper rather than of the PaperSurface, so its overhang is not
+                cut off. */}
+            <View
+              pointerEvents="none"
+              style={{ position: 'absolute', right: -spacing.xs, bottom: -spacing.xs }}
+            >
+              <Stamp
+                testID="play-stamp"
+                state={status === 'won' ? 'confirmed' : 'unverified'}
+                size="sm"
+                rotation={-7}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* The tray. */}
+        <View style={{ paddingHorizontal: spacing.sm, marginTop: spacing.sm }}>
+          <PuzzleToolbar
+            activeTool={tool}
+            mode={mode}
+            onToolChange={setTool}
+            onUndo={undo}
+            onHint={handleHint}
+            canUndo={historyLength > 0}
+            hintCount={hintsRemaining}
+            testID="play-toolbar"
+          />
+        </View>
       </View>
 
       {/* Fail state: three mistakes end the sighting. */}
@@ -379,7 +385,7 @@ export function PuzzlePlayScreen({
           </View>
         </View>
       ) : null}
-    </LinearGradient>
+    </PaperSurface>
   );
 }
 

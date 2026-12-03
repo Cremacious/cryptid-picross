@@ -87,7 +87,8 @@ export function ToolKey({
   // `layer.masksToBounds`, which on iOS clips the view's own cast shadow —
   // exactly the "lip + cast shadow" cue a raised key depends on. `face`
   // below carries its own `borderRadius` instead, the same fix Button.tsx
-  // uses for the identical reason.
+  // uses for the identical reason, and the same reason PaperSurface keeps its
+  // clip one node in from the node that carries the elevation.
   const cap: ViewStyle = {
     width: CAP_WIDTH,
     height: CAP_HEIGHT,

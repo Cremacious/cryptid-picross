@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Image, StyleProp, ViewStyle, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, spacing, radius, material, MaterialName } from '@/theme';
+import { colors, spacing, radius, material, elevation, MaterialName } from '@/theme';
 
 export interface PaperSurfaceProps {
   children?: React.ReactNode;
@@ -22,16 +22,24 @@ const BASE: Record<NonNullable<PaperSurfaceProps['variant']>, string> = {
   stained: colors.paper.stained,
 };
 
-// The single warm-shadow recipe (DESIGN_TOKENS §1.7). Never a cold gray shadow.
-const ELEVATION: ViewStyle = {
-  shadowColor: colors.shadow.color,
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.15,
-  shadowRadius: 6,
-  elevation: 3,
-};
-
 const GRAIN = require('../../../assets/images/grain.png');
+
+/**
+ * The corner radii the clip node has to copy off the outer node, so the
+ * gradient is clipped to exactly the shape the shadow is cast from. Only the
+ * shorthand and the four physical corners are forwarded — nothing in the app
+ * uses the logical `start`/`end` variants, and silently dropping one would
+ * show up as a single unclipped corner.
+ */
+function cornersOf(style: ViewStyle | undefined): ViewStyle {
+  return {
+    borderRadius: style?.borderRadius ?? radius.md,
+    borderTopLeftRadius: style?.borderTopLeftRadius,
+    borderTopRightRadius: style?.borderTopRightRadius,
+    borderBottomLeftRadius: style?.borderBottomLeftRadius,
+    borderBottomRightRadius: style?.borderBottomRightRadius,
+  };
+}
 
 export function PaperSurface({
   children,
@@ -54,39 +62,71 @@ export function PaperSurface({
     : variant
       ? ([colors.paper.highlight, BASE[variant]] as const)
       : material.sheet.gradient;
-  const lift = materialProp ? material[materialProp].elevation : elevated ? ELEVATION : undefined;
+  const lift = materialProp
+    ? material[materialProp].elevation
+    : elevated
+      ? elevation.raised
+      : undefined;
+
+  const flat = StyleSheet.flatten(style) as ViewStyle | undefined;
 
   return (
-    <View testID={testID} style={[{ borderRadius: radius.md, overflow: 'hidden' }, lift, style]}>
-      <LinearGradient
-        testID={testID ? `${testID}-gradient` : undefined}
-        colors={grad}
-        style={{ padding: spacing[padding] }}
+    // Outer node: radius, the material's lift, and the caller's style — and no
+    // clip. React Native maps `overflow: 'hidden'` to iOS `clipsToBounds`,
+    // which clips a layer's OWN cast shadow, so fusing the clip onto the node
+    // that carries the elevation renders every shadowed surface shadowless on
+    // device. The clip therefore lives one node in. The background is opaque
+    // (the gradient's own first stop) because iOS derives the shadow's
+    // silhouette from the layer's backing, not from its children.
+    <View
+      testID={testID}
+      style={[{ borderRadius: radius.md, backgroundColor: grad[0] }, lift, style]}
+    >
+      <View
+        style={[
+          cornersOf(flat),
+          {
+            overflow: 'hidden',
+            // Content-height by default — a card cut to its content. It fills
+            // instead when the outer node has a definite height (a caller
+            // passing `flex: 1`, or an explicit `height`), which is what lets
+            // a full-bleed screen ground host a `flex: 1` child. With no free
+            // space to distribute `flexGrow` is a no-op, so the ordinary
+            // content-height case is unaffected.
+            flexGrow: 1,
+          },
+        ]}
       >
-        <View
-          testID={testID ? `${testID}-grain` : undefined}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
+        <LinearGradient
+          testID={testID ? `${testID}-gradient` : undefined}
+          colors={grad}
+          style={{ padding: spacing[padding], flexGrow: 1 }}
         >
-          <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} />
-        </View>
-        {regionTint ? (
           <View
-            testID="tint-overlay"
+            testID={testID ? `${testID}-grain` : undefined}
             pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: regionTint,
-              opacity: 0.1,
-            }}
-          />
-        ) : null}
-        {children}
-      </LinearGradient>
+            style={StyleSheet.absoluteFill}
+          >
+            <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} />
+          </View>
+          {regionTint ? (
+            <View
+              testID="tint-overlay"
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: regionTint,
+                opacity: 0.1,
+              }}
+            />
+          ) : null}
+          {children}
+        </LinearGradient>
+      </View>
     </View>
   );
 }

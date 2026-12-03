@@ -40,27 +40,15 @@ export function DividerTab({ regionName, tint, index, total, testID }: DividerTa
       testID={testID}
       // Square off the default uniform radius, then round only the top two
       // corners — a "tab" sits flush against the board below it, so only its
-      // top edge should read as a cut card. `overflow: 'hidden'` (inherited
-      // from PaperSurface's own base style) is what actually clips the
-      // spine's square corner into that rounded top-left corner below.
-      //
-      // Trade-off, not an oversight: that same `overflow: 'hidden'` sits on
-      // the identical node that carries `material.kraft`'s cast shadow
-      // (RN maps it to `clipsToBounds`, which clips a layer's own shadow on
-      // iOS — the defect ToolKey.tsx's `cap` comment calls out, and the
-      // reason that atom keeps its lip's shadow off a clipped node). Doing
-      // the same split here — shadow on an outer unclipped node, clip on an
-      // inner one — would require PaperSurface itself to stop fusing
-      // overflow/radius/elevation onto one node, which is out of this
-      // task's scope (PaperSurface.tsx isn't a file this task touches). So
-      // this tab keeps the clip (it's load-bearing: without it the spine's
-      // square corner shows past the rounded one) and accepts that the
-      // kraft body's own cast shadow is suppressed on iOS.
+      // top edge should read as a cut card. These radii are forwarded to
+      // PaperSurface's clip node, which is what cuts the spine's square
+      // corner into the rounded top-left one below; the clip is no longer on
+      // the node carrying `material.kraft`'s cast shadow, so the tab gets
+      // both the clip and the shadow on iOS.
       style={{
         borderRadius: 0,
         borderTopLeftRadius: radius.sm,
         borderTopRightRadius: radius.sm,
-        overflow: 'hidden',
       }}
     >
       <View style={{ flexDirection: 'row' }}>
