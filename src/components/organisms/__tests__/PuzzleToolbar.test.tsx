@@ -46,6 +46,24 @@ describe('PuzzleToolbar', () => {
     expect(onHint).not.toHaveBeenCalled();
   });
 
+  it('renders four labelled tool keys', () => {
+    render(<PuzzleToolbar {...baseProps} />);
+    for (const label of ['FILL', 'MARK', 'UNDO', 'HINT']) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+  });
+
+  it('marks the active tool selected for assistive tech', () => {
+    render(<PuzzleToolbar {...baseProps} activeTool="mark" />);
+    expect(screen.getByTestId('tool-mark').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('tool-fill').props.accessibilityState.selected).toBe(false);
+  });
+
+  it('disables undo when there is nothing to undo', () => {
+    render(<PuzzleToolbar {...baseProps} canUndo={false} />);
+    expect(screen.getByTestId('tool-undo').props.accessibilityState.disabled).toBe(true);
+  });
+
   it('shows Check My Work only in Classic mode and calls it', () => {
     const onCheckWork = jest.fn();
     const { rerender } = render(<PuzzleToolbar {...baseProps} mode="cozy" onCheckWork={onCheckWork} />);

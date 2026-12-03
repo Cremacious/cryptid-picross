@@ -13,9 +13,26 @@ export interface PuzzleGridProps {
   mode: 'cozy' | 'classic';
   onWin: (time: number, mistakes: number) => void;
   onProgressChange?: (progress: number) => void;
+  /**
+   * Vertical safe-area the *screen* has already spent, normally
+   * `insets.top + insets.bottom` from `useSafeAreaInsets()`.
+   *
+   * This cannot be read here: `useWindowDimensions()` below reports the FULL
+   * screen height on iOS (notch and home indicator included), while the
+   * screen that renders this grid lays out inside the safe area. The grid has
+   * no way to know how much of that height its host gave away — only the host
+   * does — and the number is large: 20pt on an SE, 81–93pt on every notched
+   * iPhone, which dwarfs every named part of `CHROME`. Left unpassed the
+   * board is sized for space it does not have, and because there is no scroll
+   * fallback and the tray paints after the board, the bottom rows end up
+   * underneath the tray where they cannot be tapped.
+   *
+   * Defaults to 0 so a non-safe-area host (tests, storybook) still compiles.
+   */
+  safeArea?: number;
 }
 
-export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange }: PuzzleGridProps) {
+export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange, safeArea = 0 }: PuzzleGridProps) {
   const target = puzzle.grid;
   const rows = target.length;
   const cols = rows > 0 ? target[0].length : 0;
@@ -73,6 +90,7 @@ export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange }: PuzzleGrid
     cols,
     maxRowClue,
     maxColClue,
+    safeArea,
   });
 
   const clueTextStyle = {

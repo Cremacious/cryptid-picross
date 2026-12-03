@@ -24,12 +24,47 @@ export interface GridLayout {
  *
  * This does NOT include safe-area insets — see `computeGridLayout`'s `safeArea` param.
  */
+/*
+ * Re-measured in Task 11 against the assembled screen (web build, 375x812,
+ * both display faces loaded, `getBoundingClientRect` on each part). Task 9
+ * sourced these from the atoms in isolation plus the mockup, and four of the
+ * five came out high — 292 reserved against 232 actually used, i.e. 60pt of
+ * board thrown away on the one screen whose brief is "the grid itself needs
+ * to be large and the focus as much as possible".
+ *
+ * Each value below is the measured height plus, where a part contains a
+ * `Text` whose `lineHeight` this codebase does not pin, a stated allowance
+ * for iOS resolving the font's own line metrics differently from the browser.
+ * Where every line height is pinned, there is no allowance.
+ */
 const PARTS = {
-  tab: 34,       // DividerTab
-  header: 58,    // back button (IconButton, fixed layout.touchTarget=44) + stacked title/subtitle + padding
-  status: 40,    // the typed LIVES / ELAPSED line (13px text + padding + margin)
-  tray: 88,      // ToolKey caps (>= touchTarget) + typed labels + tray padding
-  padding: 72,   // screen padding, card padding, tray's outer margin, gaps between the above
+  // DividerTab: measured 31 (sticker = 4 padding + 12pt region name + 2 +
+  // 8pt file caption + 4 padding, on a kraft body with no extra padding).
+  // +5: neither of the sticker's two Texts pins a lineHeight.
+  tab: 36,
+  // Header row: measured 44, set by the back IconButton's fixed
+  // layout.touchTarget floor — the title/subtitle column beside it measures
+  // 36 (23 pinned title + 13 subtitle), so it never drives the row height.
+  // Font-independent as a result; +2 is rounding only.
+  header: 46,
+  // The typed LIVES / ELAPSED line: measured 24.9 = 18.9 (pinned 14pt line)
+  // + 4 vertical padding + 2 hairline border. Every line height in it is
+  // pinned, so no allowance.
+  status: 26,
+  // Tool tray: measured 68 natural = 38 cap + 2 gap + 12 caption (one
+  // ToolKey, whose own 44pt minHeight is already cleared) + 16 tray padding.
+  // +8: ToolKey's caption does not pin a lineHeight. PuzzleToolbar derives
+  // the key row's minHeight from this value, so the tray is this tall by
+  // construction rather than by coincidence.
+  tray: 76,
+  // Measured 44 of real gaps: 4 screen top + 4 + 4 + 4 between tab/header/
+  // status/board + 16 the board sheet's own padding + 8 board-to-tray + 4
+  // screen bottom. +16 for the two things that stick out of the board card's
+  // box rather than sitting above or below it: its -0.4deg tilt (~3pt of
+  // extra bounding height at this width) and the stamp's overhang past the
+  // bottom-right corner. Without that the stamp lands under the tray, which
+  // paints after it.
+  padding: 60,
 };
 
 export const CHROME = {

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, typography, spacing, radius, border } from '@/theme';
+import { colors, typography, spacing, radius, border, material, elevation } from '@/theme';
 import { Puzzle } from '@/engine';
 import { useUiStore, useProgressStore, MISTAKE_LIMIT } from '@/state';
-import { IconButton, Button } from '@/components/atoms';
-import { TierBadge } from '@/components/molecules';
+import { IconButton, Button, PaperSurface, Stamp } from '@/components/atoms';
+import { TierBadge, DividerTab } from '@/components/molecules';
 import { PuzzleGrid, PuzzleToolbar } from '@/components/organisms';
 import { formatTime } from '@/utils/formatTime';
 
@@ -14,13 +15,52 @@ export interface PuzzlePlayScreenProps {
   mode: 'cozy' | 'classic';
   onExit: () => void;
   onSolved?: (time: number, mistakes: number) => void;
+  /** Region.name, e.g. "The Pacific Northwest". */
+  regionName: string;
+  /** Region.tint — the divider tab's spine colour. */
+  regionTint: string;
+  /** 1-based position of this puzzle in its region. */
+  indexInRegion: number;
+  regionTotal: number;
 }
 
 const HINT_LIMIT = 3;
 
 const pad3 = (n: number) => String(n).padStart(3, '0');
 
-export function PuzzlePlayScreen({ puzzle, mode, onExit, onSolved }: PuzzlePlayScreenProps) {
+/**
+ * The case file, open on the desk.
+ *
+ * The screen ground is the kraft folder; the board card is a sheet of paper
+ * cut to the board and nothing else. Everything that used to be printed on
+ * that card — the divider tab, the title row, the lives/elapsed line — now
+ * sits on the folder around it, and the tool tray is set below it. The owner's
+ * note for this screen was "the grid itself needs to be large and the focus as
+ * much as possible", so every non-board element is budgeted in `CHROME` and
+ * nothing is allowed to grow unbounded.
+ *
+ * Why the ground is a bare `LinearGradient` and not a full-bleed
+ * `PaperSurface`: `PaperSurface` wraps its gradient in an outer `View` and
+ * gives the gradient no flex, so the gradient is always content-height. That
+ * is exactly right for a card cut to its content and exactly wrong for a
+ * screen ground that must fill the window while containing a `flex: 1` child.
+ * Teaching `PaperSurface` to fill its parent means unpicking the single node
+ * it fuses radius/overflow/elevation onto, which is out of this task's scope
+ * (Task 15 sweeps the layout tokens). The cost is that the folder ground has
+ * the kraft gradient but not the kraft grain — the three surfaces actually
+ * sitting on it (tab, sheet, tray) all carry their own grain, so the texture
+ * is still in the picture.
+ */
+export function PuzzlePlayScreen({
+  puzzle,
+  mode,
+  onExit,
+  onSolved,
+  regionName,
+  regionTint,
+  indexInRegion,
+  regionTotal,
+}: PuzzlePlayScreenProps) {
   const tool = useUiStore((s) => s.tool);
   const setTool = useUiStore((s) => s.setTool);
   const undo = useUiStore((s) => s.undo);
@@ -33,6 +73,13 @@ export function PuzzlePlayScreen({ puzzle, mode, onExit, onSolved }: PuzzlePlayS
   const reset = useUiStore((s) => s.reset);
   const heartsLeft = Math.max(0, MISTAKE_LIMIT - errors);
   const insets = useSafeAreaInsets();
+
+  // The one number `computeGridLayout` cannot work out for itself: this screen
+  // lays out inside the safe area, but `useWindowDimensions()` inside
+  // PuzzleGrid reports the full screen height. Without this the board is
+  // sized for 81–93pt it does not have on every notched iPhone, and with no
+  // scroll fallback its bottom rows land under the tray.
+  const safeArea = insets.top + insets.bottom;
 
   const [hintsRemaining, setHintsRemaining] = useState(HINT_LIMIT);
 
@@ -67,54 +114,242 @@ export function PuzzlePlayScreen({ puzzle, mode, onExit, onSolved }: PuzzlePlayS
     }
   }, [hintsRemaining, puzzle.grid, cellState, tap]);
 
+  // The typed micro-label on the status line ("LIVES", "ELAPSED"). It sits on
+  // kraft, not on cream, so every colour on this line was re-measured against
+  // the kraft gradient (paper.stained #D2C09B -> paper.shadow #B7A47C) rather
+  // than inherited from when this row was printed on the board card.
+  //
+  //   ink.soft #4A3D2C   5.89:1 light end / 4.32:1 dark end
+  //   ink.faded #7A6849  3.01:1 light end / 2.21:1 dark end  <- not used here
+  //
+  // The header and this line both render in the top ~14% of the gradient,
+  // where kraft is #D1BF99-#CFBD97 and ink.soft measures 5.70-5.83:1 — AA for
+  // small text with room to spare. ink.faded, which was fine on cream (3.9:1),
+  // is under 3:1 on kraft and is used on this screen only for the status
+  // line's decorative hairline.
+  const statusLabel = {
+    fontFamily: typography.fontFamily.display,
+    fontSize: 9,
+    letterSpacing: typography.letterSpacing.wider,
+    color: colors.ink.soft,
+    textTransform: 'uppercase' as const,
+  };
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.paper.cream, paddingHorizontal: spacing.md, paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom + spacing.xs }}>
-      {/* Top bar */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton icon="back" variant="ghost" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
+    <LinearGradient
+      colors={material.kraft.gradient}
+      style={{
+        flex: 1,
+        paddingTop: insets.top + spacing.xs,
+        paddingBottom: insets.bottom + spacing.xs,
+      }}
+    >
+      {/* The divider tab — a tab, so it is cut to its label and sits flush
+          left rather than spanning the folder. */}
+      <View style={{ paddingHorizontal: spacing.md, alignItems: 'flex-start' }}>
+        <DividerTab
+          testID="play-tab"
+          regionName={regionName}
+          tint={regionTint}
+          index={indexInRegion}
+          total={regionTotal}
+        />
+      </View>
+
+      {/* Title row — on the folder, not on the card. */}
+      <View
+        testID="play-header"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          paddingHorizontal: spacing.md,
+          marginTop: spacing.xs,
+        }}
+      >
+        <IconButton icon="back" variant="default" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: typography.fontFamily.display,
+              fontSize: typography.size.lg,
+              lineHeight: typography.size.lg * typography.lineHeight.tight,
+              letterSpacing: typography.letterSpacing.wide,
+              // ink.primary on kraft: 8.57:1 (paper.stained) / 6.28:1
+              // (paper.shadow), 8.39:1 where it actually renders. AAA at
+              // every point of the gradient.
+              color: colors.ink.primary,
+              textTransform: 'uppercase',
+            }}
+          >
+            {`Sighting ${pad3(puzzle.metadata.order)}`}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: typography.fontFamily.bodyItalic,
+              fontStyle: 'italic',
+              fontSize: typography.size.xs,
+              // Pinned so the header's measured height (and therefore
+              // CHROME.header) does not move with platform font metrics.
+              lineHeight: typography.size.xs * typography.lineHeight.normal,
+              // Was ink.faded when this line sat on cream (3.9:1). On kraft
+              // that drops to 3.01:1 / 2.21:1 — well under AA for a 12pt
+              // caption — so this moved to ink.soft, which measures 5.77:1
+              // where it renders.
+              color: colors.ink.soft,
+            }}
+          >
+            {puzzle.subtitle}
+          </Text>
+        </View>
         <TierBadge tier={puzzle.difficulty.tier} />
       </View>
 
-      {/* Header */}
-      <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xl, letterSpacing: typography.letterSpacing.wider, color: colors.ink.primary, textTransform: 'uppercase', marginTop: spacing.sm }}>
-        {`Sighting ${pad3(puzzle.metadata.order)}`}
-      </Text>
-      <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.faded }}>
-        {puzzle.subtitle}
-      </Text>
-
-      {/* Hearts (3 mistakes) + timer */}
-      <View style={{ alignItems: 'center', marginVertical: spacing.sm, gap: 2 }}>
-        <View style={{ flexDirection: 'row', gap: spacing.sm }} accessibilityLabel={`${heartsLeft} of ${MISTAKE_LIMIT} mistakes remaining`}>
-          {Array.from({ length: MISTAKE_LIMIT }).map((_, i) => (
-            <Text
-              key={i}
-              testID={`heart-${i}`}
-              style={{ fontSize: 44, lineHeight: 48, color: i < heartsLeft ? colors.accent.stampRed : colors.paper.shadow }}
-            >
-              {i < heartsLeft ? '♥' : '♡'}
-            </Text>
-          ))}
+      {/* One typed status line instead of two stacked rows. No fill: the text
+          reads directly off the kraft, so the contrast notes above are the
+          real numbers rather than ones measured on a cream strip. */}
+      <View
+        testID="play-status"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginTop: spacing.xs,
+          marginHorizontal: spacing.md,
+          paddingHorizontal: spacing.sm,
+          paddingVertical: spacing.xxs,
+          borderRadius: radius.xs,
+          borderWidth: border.hairline,
+          // 2.95:1 on kraft. Purely decorative — a typed box around the line,
+          // carrying no information of its own — so 1.4.11's 3:1 floor for
+          // meaningful graphics does not apply, and paper.shadow (the darker
+          // kraft stop itself) would have been invisible.
+          borderColor: colors.ink.faded,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <Text allowFontScaling={false} style={statusLabel}>
+            LIVES
+          </Text>
+          {/* The live heart's oxblood measures 3.76:1 on kraft: over 1.4.11's
+              3:1 floor for a meaningful graphic, under 4.5:1 for small text.
+              It is read as a graphic, and it is not the only channel — the
+              glyph differs between states and the group carries a spoken
+              count — so the tone stays the one token the app uses for lives
+              everywhere else rather than inventing a darker red. */}
+          <View
+            testID="play-lives"
+            accessibilityLabel={`${heartsLeft} of ${MISTAKE_LIMIT} mistakes remaining`}
+            style={{ flexDirection: 'row', gap: spacing.xxs }}
+          >
+            {Array.from({ length: MISTAKE_LIMIT }).map((_, i) => (
+              <Text
+                key={i}
+                testID={`heart-${i}`}
+                allowFontScaling={false}
+                style={{
+                  fontSize: typography.size.sm,
+                  lineHeight: typography.size.sm * typography.lineHeight.snug,
+                  // A spent life used to be paper.shadow — which is the dark
+                  // end of the kraft gradient itself, so on this ground it is
+                  // invisible — and then ink.faded, which measures 2.95:1
+                  // here, under the 3:1 floor for a graphic that carries
+                  // meaning. ink.soft clears 5.77:1. It is nominally a
+                  // stronger tone than the live heart's oxblood (3.76:1),
+                  // but the state is carried by the glyph (solid heart vs
+                  // outline), not by weight, and an outline covers far less
+                  // area than a solid of the same colour.
+                  color: i < heartsLeft ? colors.accent.stampRed : colors.ink.soft,
+                }}
+              >
+                {i < heartsLeft ? '♥' : '♡'}
+              </Text>
+            ))}
+          </View>
         </View>
-        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.lg, color: colors.ink.soft }}>{formatTime(elapsed)}</Text>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <Text allowFontScaling={false} style={statusLabel}>
+            ELAPSED
+          </Text>
+          <Text
+            testID="play-timer"
+            allowFontScaling={false}
+            style={{
+              fontFamily: typography.fontFamily.display,
+              fontSize: typography.size.sm,
+              lineHeight: typography.size.sm * typography.lineHeight.snug,
+              color: colors.ink.primary,
+            }}
+          >
+            {formatTime(elapsed)}
+          </Text>
+        </View>
       </View>
 
-      {/* Grid — the whole board fits on screen (no scroll); centered like nonogram.com. */}
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm }}>
-        <PuzzleGrid puzzle={puzzle} mode={mode} onWin={handleWin} />
+      {/* The board. `flex: 1` lives on this wrapper so the card itself stays
+          cut to its content — a sheet of paper, not a stretched panel. */}
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: spacing.sm,
+          marginTop: spacing.xs,
+        }}
+      >
+        {/* The shadow caster. It is separate from the PaperSurface for the
+            same reason as in PuzzleToolbar: PaperSurface's `overflow: hidden`
+            (which clips its gradient and grain to the radius) also clips its
+            own cast shadow on iOS. This node is opaque, unclipped, and carries
+            the rotation so the card and its shadow tilt together — while the
+            screen and the grid inside it stay square. */}
+        <View
+          style={[
+            {
+              borderRadius: radius.md,
+              backgroundColor: colors.paper.highlight,
+              transform: [{ rotate: '-0.4deg' }],
+            },
+            elevation.sheet,
+          ]}
+        >
+          <PaperSurface material="sheet" padding="sm" testID="play-card" style={elevation.pressed}>
+            <PuzzleGrid puzzle={puzzle} mode={mode} onWin={handleWin} safeArea={safeArea} />
+          </PaperSurface>
+
+          {/* Absolutely positioned over the card's bottom-right corner, so it
+              costs the board no height. It is a child of the unclipped wrapper
+              rather than of the PaperSurface, so its overhang is not cut off. */}
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', right: -spacing.xs, bottom: -spacing.xs }}
+          >
+            <Stamp
+              testID="play-stamp"
+              state={status === 'won' ? 'confirmed' : 'unverified'}
+              size="sm"
+              rotation={-7}
+            />
+          </View>
+        </View>
       </View>
 
-      {/* Toolbar */}
-      <PuzzleToolbar
-        activeTool={tool}
-        mode={mode}
-        onToolChange={setTool}
-        onUndo={undo}
-        onHint={handleHint}
-        canUndo={historyLength > 0}
-        hintCount={hintsRemaining}
-        testID="play-toolbar"
-      />
+      {/* The tray. */}
+      <View style={{ paddingHorizontal: spacing.sm, marginTop: spacing.sm }}>
+        <PuzzleToolbar
+          activeTool={tool}
+          mode={mode}
+          onToolChange={setTool}
+          onUndo={undo}
+          onHint={handleHint}
+          canUndo={historyLength > 0}
+          hintCount={hintsRemaining}
+          testID="play-toolbar"
+        />
+      </View>
 
       {/* Fail state: three mistakes end the sighting. */}
       {status === 'lost' ? (
@@ -136,7 +371,7 @@ export function PuzzlePlayScreen({ puzzle, mode, onExit, onSolved }: PuzzlePlayS
           </View>
         </View>
       ) : null}
-    </View>
+    </LinearGradient>
   );
 }
 
