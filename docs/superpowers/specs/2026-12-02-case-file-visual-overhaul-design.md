@@ -80,16 +80,39 @@ Measured against the mockup at a 300×650 screen (0.8 scale of 375×812):
 The paperclip is removed. It encoded nothing, and it was the first thing that read as
 clutter.
 
-### Sizing rule for large boards
+### Sizing rule for large boards — and the one hard coupling
 
-The mockup board is 12×11. The catalogue goes to 25×25, and `layout.gridCellMin` is 14px.
-The sheet is sized by the board, so:
+**Correction to an earlier draft of this spec:** the clue gutter is *not* fixed, and does not
+need to be rewritten. `src/components/organisms/gridSizing.ts` already derives `rowGutter` and
+`colGutter` from `maxRowClue` / `maxColClue`, and already sizes the whole board to fit on
+screen without scrolling. The fixed 36px gutter was a property of the HTML mockup only.
 
-- Cell size is computed to fit the available width, clamped to `[gridCellMin, gridCellMax]`.
-- Below the clamp floor the board scrolls inside the sheet, as it does today.
-- The clue gutter is currently a fixed 36px in the mockup. It must become a function of the
-  longest clue run in the puzzle, because 25×25 boards produce three-number stacks that a
-  fixed gutter will clip. **This is a real change, not a style tweak.**
+What is real, and is the single most dangerous part of this work:
+
+```ts
+/** Header + timer/hearts + toolbar + padding reserved from the window height. */
+const CHROME_HEIGHT = 300;
+```
+
+`computeGridLayout` subtracts that hardcoded 300px from the window height, and everything
+left over becomes the board. **This overhaul changes every piece of chrome that number
+describes** — it adds a divider tab, moves the header off the card, collapses two rows into
+one status line, and replaces the toolbar with a taller tool tray. If `CHROME_HEIGHT` is not
+re-derived to match, the board will be silently mis-sized on every device: too small, or
+overflowing the screen with no scroll fallback to catch it.
+
+The rule for this work:
+
+- `CHROME_HEIGHT` must be replaced by a value composed from the real chrome heights rather
+  than a magic number, so changing the tray height cannot silently shrink the board.
+- The sheet is sized by the board, not stretched to fill — bigger grids grow the sheet.
+- Verify at both extremes on a small device: a 5×5 (cell clamps to `gridCellMax`) and a
+  25×25 (cell clamps near the floor).
+
+Two stale tokens turned up alongside it, in the same family as the `colors.region` problem:
+`layout.gridCellMin` is 14 but `gridSizing.ts` ignores it and uses its own `CELL_MIN = 9`;
+and `layout.book` / `layout.toolbarHeight` describe chrome that either does not render or is
+about to change. Reconcile them rather than leaving a second source of truth.
 
 ## Component inventory
 
@@ -104,7 +127,8 @@ Foundation work, in dependency order. Each is one file with one job.
 | `ToolKey` (new) | `IconButton` on the toolbar | Raised/pressed/locked faces, typed label, optional count badge. |
 | `DividerTab` (new) | — | Kraft body, region-tint spine, typed sticker. |
 | `Stamp` (extend) | static stamp atom | Adds the `UNVERIFIED → SIGHTING CONFIRMED` transition. |
-| `PuzzleGrid` (modify) | current grid | Debossed empty cells, raised filled cells, clue-aware gutter sizing. |
+| `PuzzleGrid` / `PuzzleCell` (modify) | current grid | Debossed empty cells, raised filled cells. Gutter sizing already works — leave it alone. |
+| `gridSizing.ts` (modify) | `CHROME_HEIGHT = 300` | Compose the reserved height from real chrome constants instead of a magic number. |
 
 Grain is a single tiling asset applied by `PaperSurface`, not a per-component concern. On
 React Native it is an `ImageBackground` with a low opacity, not an SVG filter.
