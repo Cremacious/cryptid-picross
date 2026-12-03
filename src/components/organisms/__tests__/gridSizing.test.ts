@@ -1,4 +1,5 @@
-import { computeGridLayout } from '@/components/organisms/gridSizing';
+import { computeGridLayout, CHROME } from '@/components/organisms/gridSizing';
+import { layout } from '@/theme';
 
 const base = { windowWidth: 390, windowHeight: 844, maxRowClue: 3, maxColClue: 3 };
 
@@ -32,5 +33,32 @@ describe('computeGridLayout', () => {
   it('falls back gracefully when dimensions are unknown (jest / first render)', () => {
     const l = computeGridLayout({ windowWidth: 0, windowHeight: 0, rows: 5, cols: 5, maxRowClue: 3, maxColClue: 3 });
     expect(l.cellSize).toBe(9);
+  });
+});
+
+describe('chrome accounting', () => {
+  it('builds the reserved height from named parts, not a magic number', () => {
+    const sum = CHROME.tab + CHROME.header + CHROME.status + CHROME.tray + CHROME.padding;
+    expect(CHROME.total).toBe(sum);
+  });
+
+  it('reserves enough for a tray that clears the touch target', () => {
+    expect(CHROME.tray).toBeGreaterThanOrEqual(layout.touchTarget);
+  });
+
+  it('fits a 25x25 board on a small phone without going under the cell floor', () => {
+    const l = computeGridLayout({
+      windowWidth: 375, windowHeight: 667, rows: 25, cols: 25, maxRowClue: 7, maxColClue: 7,
+    });
+    const boardH = l.cellSize * 25 + l.colGutter;
+    expect(boardH).toBeLessThanOrEqual(667 - CHROME.total);
+    expect(l.cellSize).toBeGreaterThanOrEqual(9);
+  });
+
+  it('does not blow a 5x5 board up past the cell ceiling', () => {
+    const l = computeGridLayout({
+      windowWidth: 430, windowHeight: 932, rows: 5, cols: 5, maxRowClue: 2, maxColClue: 2,
+    });
+    expect(l.cellSize).toBeLessThanOrEqual(layout.gridCellMax);
   });
 });

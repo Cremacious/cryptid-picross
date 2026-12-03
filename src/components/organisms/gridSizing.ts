@@ -17,11 +17,23 @@ export interface GridLayout {
   clueLine: number;
 }
 
-/** Header + timer/hearts + toolbar + padding reserved from the window height. */
-const CHROME_HEIGHT = 300;
+/**
+ * Height reserved from the window for everything that is not the board. These
+ * are the real Case File chrome parts — change a tray height here and the board
+ * resizes with it, instead of silently overflowing a 300px guess.
+ */
+export const CHROME = {
+  tab: 34,       // DividerTab
+  header: 52,    // back button + title/subtitle + tier badge
+  status: 30,    // the typed LIVES / ELAPSED line
+  tray: 88,      // ToolKey caps (>= touchTarget) + typed labels + tray padding
+  padding: 48,   // screen padding, card padding, gaps between the above
+  total: 34 + 52 + 30 + 88 + 48,
+} as const;
 /** Reserved px per clue number: width in the row gutter, height in the column gutter. */
 const CLUE_UNIT = 13;
-/** Cells never go below this — below it a nonogram is genuinely untappable. */
+/** Cells never go below this — below it a nonogram is genuinely untappable.
+ *  layout.gridCellMin says 14 and is not read by anything; Task 15 reconciles them. */
 const CELL_MIN = 9;
 
 export function computeGridLayout(p: {
@@ -36,7 +48,7 @@ export function computeGridLayout(p: {
   const rowGutter = Math.max(30, p.maxRowClue * CLUE_UNIT + 10);
   const colGutter = Math.max(30, p.maxColClue * CLUE_UNIT + 8);
   const availW = p.windowWidth - layout.screenPadding * 2 - rowGutter;
-  const availH = p.windowHeight - CHROME_HEIGHT - colGutter;
+  const availH = p.windowHeight - CHROME.total - colGutter;
   const byW = p.cols > 0 ? availW / p.cols : layout.gridCellMax;
   const byH = p.rows > 0 ? availH / p.rows : layout.gridCellMax;
   const cellSize = Math.max(CELL_MIN, Math.min(layout.gridCellMax, Math.floor(Math.min(byW, byH))));
