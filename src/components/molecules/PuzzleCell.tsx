@@ -35,8 +35,17 @@ function fillFor(state: PlayCell): string {
 // (2) is a player assertion, not committed ink, so it keeps the debossed/sunken
 // treatment on its tinted surface. A wrong cell (3) is transient feedback sitting
 // on the empty surface, so it also stays debossed — only state 1 ever raises.
+//
+// The raise is deliberately one-sided: `colors.cell.filled` (ink.primary) sits at
+// ~13% lightness already, leaving no room to darken further without inventing a
+// new hue, which isn't allowed. A hue-faithful "lo" tone measured ~1.17-1.20:1
+// against `filled` — imperceptible at a 1px border even on a 56px cell — so there
+// is no `colors.cell.filledLo` token. The bottom/right edge of a filled cell uses
+// `filled` itself (i.e. no visible edge there); the lit top-left highlight
+// (`filledHi`) alone carries the raised illusion. Don't "fix" this by inventing a
+// darker tone — the ceiling is the ink colour itself.
 function edgeColorsFor(state: PlayCell): { hi: string; lo: string } {
-  if (state === 1) return { hi: colors.cell.filledHi, lo: colors.cell.filledLo };
+  if (state === 1) return { hi: colors.cell.filledHi, lo: colors.cell.filled };
   return { hi: colors.paper.highlight, lo: colors.cell.emptyBorder };
 }
 

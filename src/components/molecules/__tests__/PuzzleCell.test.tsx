@@ -49,24 +49,43 @@ describe('PuzzleCell', () => {
 });
 
 describe('PuzzleCell depth', () => {
-  it('debosses an empty cell: light top edge, dark bottom edge', () => {
+  it('debosses an empty cell: light top/left edge, dark bottom/right edge', () => {
     render(<PuzzleCell state={0} size={20} onPress={() => {}} testID="c" />);
     const s = flat(screen.getByTestId('c').props.style);
     expect(s.borderTopColor).toBe('#FBF4E2'); // paper.highlight
-    expect(s.borderBottomColor).not.toBe('#FBF4E2');
+    expect(s.borderLeftColor).toBe('#FBF4E2');
+    expect(s.borderBottomColor).toBe('#B7A47C'); // cell.emptyBorder
+    expect(s.borderRightColor).toBe('#B7A47C');
   });
 
-  it('raises a filled cell: the ink block sits above the page', () => {
+  it('raises a filled cell: a lit top-left edge; the bottom-right edge intentionally blends into the ink (no filledLo — see PuzzleCell.tsx edgeColorsFor)', () => {
     render(<PuzzleCell state={1} size={20} onPress={() => {}} testID="c" />);
     const s = flat(screen.getByTestId('c').props.style);
     expect(s.backgroundColor).toBe('#2B241B'); // cell.filled
-    expect(s.borderTopColor).not.toBe('#FBF4E2');
+    expect(s.borderTopColor).toBe('#6B665F'); // cell.filledHi
+    expect(s.borderLeftColor).toBe('#6B665F');
+    expect(s.borderBottomColor).toBe('#2B241B'); // cell.filled — the one-sided bevel, pinned
+    expect(s.borderRightColor).toBe('#2B241B');
   });
 
-  it('keeps the heavy five-cell separators readable', () => {
+  it('keeps the heavy five-cell separator color winning over the deboss on an empty cell', () => {
     render(<PuzzleCell state={0} size={20} onPress={() => {}} boldRight boldBottom testID="c" />);
     const s = flat(screen.getByTestId('c').props.style);
     expect(s.borderRightWidth).toBe(2);
     expect(s.borderBottomWidth).toBe(2);
+    expect(s.borderRightColor).toBe('#7A6849'); // ink.faded — separator wins over the deboss
+    expect(s.borderBottomColor).toBe('#7A6849');
+  });
+
+  it('keeps the heavy five-cell separator color winning over the raised bevel on a filled cell', () => {
+    render(<PuzzleCell state={1} size={20} onPress={() => {}} boldRight boldBottom testID="c" />);
+    const s = flat(screen.getByTestId('c').props.style);
+    expect(s.borderRightWidth).toBe(2);
+    expect(s.borderBottomWidth).toBe(2);
+    expect(s.borderRightColor).toBe('#7A6849'); // ink.faded — separator wins over the raise
+    expect(s.borderBottomColor).toBe('#7A6849');
+    // The edges the separator doesn't touch still carry the raise.
+    expect(s.borderTopColor).toBe('#6B665F');
+    expect(s.borderLeftColor).toBe('#6B665F');
   });
 });

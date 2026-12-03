@@ -67,7 +67,10 @@ const cell = {
   emptyBorder: paper.shadow,
   filled: ink.primary,
   filledHi: '#6B665F', // ink.primary lightened ~30% — the raised cell's lit top-left edge
-  filledLo: '#18140F', // ink.primary darkened ~45% — the raised cell's shadowed bottom-right edge
+  // No filledLo: ink.primary already sits at ~13% lightness, so a hue-faithful darkening
+  // measures ~1.17-1.20:1 against `filled` — below what a 1px border can show even at the
+  // largest cell size (56px). See PuzzleCell.tsx `edgeColorsFor` for the one-sided-bevel
+  // decision this led to.
   marked: paper.aged,
   markGlyph: accent.stampRed,
   wrong: accent.stampRed,
