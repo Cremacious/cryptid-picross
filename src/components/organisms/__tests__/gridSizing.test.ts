@@ -62,3 +62,36 @@ describe('chrome accounting', () => {
     expect(l.cellSize).toBeLessThanOrEqual(layout.gridCellMax);
   });
 });
+
+describe('safe-area insets (the part CHROME cannot see on its own)', () => {
+  // useWindowDimensions() reports the FULL screen on iOS — notch and home indicator
+  // included — so computeGridLayout must subtract safeArea too, not just CHROME.total,
+  // or a row-tall board (more rows than columns, so height is the binding dimension)
+  // overflows under the notch on every notched iPhone. These use real catalogue grid
+  // shapes (14x9, 18x11) and real device safe-area insets, not the generous square
+  // grids the other tests use, so the height budget is actually the tight constraint.
+
+  it('fits a 14x9 board on a notched iPhone (insets.top 47 + insets.bottom 34)', () => {
+    const safeArea = 47 + 34; // iPhone 14/15/16 standard notch + home indicator
+    const l = computeGridLayout({
+      windowWidth: 390, windowHeight: 844, rows: 14, cols: 9, maxRowClue: 5, maxColClue: 5, safeArea,
+    });
+    const boardH = l.cellSize * 14 + l.colGutter;
+    expect(boardH).toBeLessThanOrEqual(844 - CHROME.total - safeArea);
+  });
+
+  it('fits an 18x11 board on an iPhone SE (insets.top 20 + insets.bottom 0)', () => {
+    const safeArea = 20 + 0; // iPhone SE: status bar only, no home indicator
+    const l = computeGridLayout({
+      windowWidth: 375, windowHeight: 667, rows: 18, cols: 11, maxRowClue: 5, maxColClue: 4, safeArea,
+    });
+    const boardH = l.cellSize * 18 + l.colGutter;
+    expect(boardH).toBeLessThanOrEqual(667 - CHROME.total - safeArea);
+  });
+
+  it('defaults safeArea to 0 so existing callers (pre-Task-11) keep compiling and behaving', () => {
+    const withoutParam = computeGridLayout({ ...base, rows: 10, cols: 10 });
+    const withZero = computeGridLayout({ ...base, rows: 10, cols: 10, safeArea: 0 });
+    expect(withoutParam).toEqual(withZero);
+  });
+});

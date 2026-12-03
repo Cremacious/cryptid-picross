@@ -18,18 +18,25 @@ export interface GridLayout {
 }
 
 /**
- * Height reserved from the window for everything that is not the board. These
- * are the real Case File chrome parts — change a tray height here and the board
- * resizes with it, instead of silently overflowing a 300px guess.
+ * Height reserved from the window for everything that is not the board, built from the
+ * real Case File chrome parts: change `PARTS.tray` and `CHROME.total` (derived from
+ * `PARTS`, not re-typed) moves with it — no silent 300px guess to drift out of sync.
+ *
+ * This does NOT include safe-area insets — see `computeGridLayout`'s `safeArea` param.
  */
-export const CHROME = {
+const PARTS = {
   tab: 34,       // DividerTab
-  header: 52,    // back button + title/subtitle + tier badge
-  status: 30,    // the typed LIVES / ELAPSED line
+  header: 58,    // back button (IconButton, fixed layout.touchTarget=44) + stacked title/subtitle + padding
+  status: 40,    // the typed LIVES / ELAPSED line (13px text + padding + margin)
   tray: 88,      // ToolKey caps (>= touchTarget) + typed labels + tray padding
-  padding: 48,   // screen padding, card padding, gaps between the above
-  total: 34 + 52 + 30 + 88 + 48,
+  padding: 72,   // screen padding, card padding, tray's outer margin, gaps between the above
+};
+
+export const CHROME = {
+  ...PARTS,
+  total: PARTS.tab + PARTS.header + PARTS.status + PARTS.tray + PARTS.padding,
 } as const;
+
 /** Reserved px per clue number: width in the row gutter, height in the column gutter. */
 const CLUE_UNIT = 13;
 /** Cells never go below this — below it a nonogram is genuinely untappable.
@@ -44,11 +51,22 @@ export function computeGridLayout(p: {
   /** Most clue numbers in any single row / column (from deriveClues). */
   maxRowClue: number;
   maxColClue: number;
+  /**
+   * Device safe-area insets to reserve on top of `CHROME.total`, typically
+   * `insets.top + insets.bottom` from `useSafeAreaInsets()`. `useWindowDimensions()`
+   * reports the FULL screen height on iOS — notch and home-indicator included — so
+   * any caller that renders inside the safe area (every real screen) MUST pass this
+   * or the board overflows under the notch/home indicator on every notched iPhone
+   * (81–93px, dwarfing every other named chrome part). Defaults to 0 only so
+   * existing callers not yet wired to safe-area insets keep compiling.
+   */
+  safeArea?: number;
 }): GridLayout {
+  const safeArea = p.safeArea ?? 0;
   const rowGutter = Math.max(30, p.maxRowClue * CLUE_UNIT + 10);
   const colGutter = Math.max(30, p.maxColClue * CLUE_UNIT + 8);
   const availW = p.windowWidth - layout.screenPadding * 2 - rowGutter;
-  const availH = p.windowHeight - CHROME.total - colGutter;
+  const availH = p.windowHeight - CHROME.total - safeArea - colGutter;
   const byW = p.cols > 0 ? availW / p.cols : layout.gridCellMax;
   const byH = p.rows > 0 ? availH / p.rows : layout.gridCellMax;
   const cellSize = Math.max(CELL_MIN, Math.min(layout.gridCellMax, Math.floor(Math.min(byW, byH))));
