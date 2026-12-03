@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, act } from '@testing-library/react-native';
 import { PuzzlePlayScreen } from '@/components/screens';
 import { buildPuzzle } from '@/content/buildPuzzle';
 import { useUiStore, useProgressStore } from '@/state';
@@ -105,5 +105,28 @@ describe('PuzzlePlayScreen layout', () => {
   it('stamps the board UNVERIFIED while unsolved', () => {
     renderScreen();
     expect(screen.getByText('UNVERIFIED')).toBeTruthy();
+  });
+
+  // `CHROME_PADDING.gaps = 44` in gridSizing.ts is a hand-summed mirror of the
+  // seven margins between these five rows (4 screen top + 4 + 4 + 4 between
+  // tab/header/status/board + 16 the board sheet's own padding + 8
+  // board-to-tray + 4 screen bottom). Nothing derives it from the screen, so a
+  // sixth row would add a margin the board budget never reserved — and because
+  // the tray paints after the board, the board's bottom cells would slide
+  // under it rather than clip anywhere visible. This is the cheap tripwire:
+  // add a row and this fails, which is the prompt to re-sum `gaps`.
+  it('has exactly five chrome rows, so a sixth cannot slip past CHROME_PADDING.gaps', () => {
+    renderScreen();
+    expect(screen.getByTestId('play-rows').children).toHaveLength(5);
+  });
+
+  it('keeps the fail overlay out of the chrome row count', () => {
+    // The overlay is absolutely positioned and a sibling of `play-rows`, not a
+    // sixth row, so it costs the board budget nothing — and the count above
+    // stays honest when the puzzle is lost.
+    renderScreen();
+    act(() => useUiStore.setState({ status: 'lost' }));
+    expect(screen.getByTestId('play-failed')).toBeTruthy();
+    expect(screen.getByTestId('play-rows').children).toHaveLength(5);
   });
 });

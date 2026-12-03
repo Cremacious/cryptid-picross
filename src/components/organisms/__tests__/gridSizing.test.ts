@@ -5,6 +5,9 @@ import {
   CHROME_PADDING,
 } from '@/components/organisms/gridSizing';
 import { CAP_HEIGHT } from '@/components/atoms/ToolKey';
+import { sampleRegions } from '@/content/sampleRegions';
+import { deriveClues } from '@/engine';
+import type { Grid } from '@/engine';
 import { layout, typography, spacing, border } from '@/theme';
 
 const base = { windowWidth: 390, windowHeight: 844, maxRowClue: 3, maxColClue: 3 };
@@ -20,7 +23,12 @@ describe('computeGridLayout', () => {
     const l = computeGridLayout({ windowWidth: 390, windowHeight: 844, rows: 25, cols: 25, maxRowClue: 5, maxColClue: 5 });
     const totalWidth = l.rowGutter + l.cellSize * 25 + 16 * 2; // + screen padding
     expect(totalWidth).toBeLessThanOrEqual(390);
-    expect(l.cellSize).toBeGreaterThanOrEqual(9); // never untappably tiny
+    // NOT `>= gridCellMin` — `Math.max(layout.gridCellMin, ...)` makes that
+    // true by construction, including in the one case that matters (the board
+    // did not fit and was clamped up to the floor anyway). What is worth
+    // asserting is that this board did not need the floor at all: it shrank to
+    // a size it genuinely fits at, with the floor still in reserve.
+    expect(l.cellSize).toBeGreaterThan(layout.gridCellMin);
   });
 
   it('widens the clue gutters for longer clues', () => {
@@ -58,7 +66,12 @@ describe('chrome accounting', () => {
     });
     const boardH = l.cellSize * 25 + l.colGutter;
     expect(boardH).toBeLessThanOrEqual(667 - CHROME.total);
-    expect(l.cellSize).toBeGreaterThanOrEqual(9);
+    // This board lands exactly ON the cell floor, so `>= gridCellMin` would be
+    // vacuous here in the most dangerous possible way: it is also what a board
+    // that does NOT fit looks like after `Math.max` clamps it up. The real
+    // assertion is the width, which `computeGridLayout` does not clamp.
+    expect(l.cellSize).toBe(layout.gridCellMin);
+    expect(l.rowGutter + l.cellSize * 25).toBeLessThanOrEqual(375 - layout.screenPadding * 2);
   });
 
   it('does not blow a 5x5 board up past the cell ceiling', () => {
@@ -173,5 +186,85 @@ describe('safe-area insets (the part CHROME cannot see on its own)', () => {
     const withoutParam = computeGridLayout({ ...base, rows: 10, cols: 10 });
     const withZero = computeGridLayout({ ...base, rows: 10, cols: 10, safeArea: 0 });
     expect(withoutParam).toEqual(withZero);
+  });
+});
+
+/*
+ * `computeGridLayout`'s last line is
+ * `Math.max(layout.gridCellMin, Math.min(layout.gridCellMax, floor(...)))`.
+ * The `Math.min` ceiling is harmless, but the `Math.max` floor silently turns
+ * "this puzzle does not fit" into "this puzzle overflows": a board whose
+ * natural cell size computes below 9 is handed 9 anyway, and because the width
+ * is never re-checked afterwards the extra pixels spill past the screen
+ * padding. The chrome guards above cover chrome drift; nothing above covers
+ * puzzle SHAPE or CLUE DENSITY, which is the other half of the same budget.
+ *
+ * All 300 catalogue puzzles fit today — the tightest is southwest-060 (25x25,
+ * maxRowClue 7) at exactly cellSize 9 with 17px of width to spare. But a new
+ * 25x25 with maxRowClue >= 9 pushes the row gutter to 127, computes a natural
+ * cell of 8, gets clamped back up to 9, and overflows the width by ~9px with
+ * no existing test failing. This guard walks the real catalogue on the
+ * smallest device the app supports and asserts BOTH axes, so a new puzzle that
+ * does not fit fails here rather than on someone's phone.
+ */
+describe('every catalogue puzzle fits the smallest supported screen', () => {
+  // iPhone SE: 375x667, status bar only, no home indicator.
+  const WINDOW_W = 375;
+  const WINDOW_H = 667;
+  const SAFE_AREA = 20;
+
+  const puzzles = sampleRegions.flatMap((r) => r.puzzles);
+
+  const fitFor = (grid: number[][]) => {
+    const { row, col } = deriveClues(grid as Grid);
+    const rows = grid.length;
+    const cols = grid[0]?.length ?? 0;
+    const l = computeGridLayout({
+      windowWidth: WINDOW_W,
+      windowHeight: WINDOW_H,
+      rows,
+      cols,
+      maxRowClue: Math.max(...row.map((c) => c.length)),
+      maxColClue: Math.max(...col.map((c) => c.length)),
+      safeArea: SAFE_AREA,
+    });
+    return {
+      cellSize: l.cellSize,
+      // The board card sits inside PuzzlePlayScreen's spacing.sm board gutter
+      // plus the card's own padding="sm" — 16px a side, which is exactly the
+      // layout.screenPadding computeGridLayout budgets for.
+      width: l.rowGutter + l.cellSize * cols,
+      widthBudget: WINDOW_W - layout.screenPadding * 2,
+      height: l.colGutter + l.cellSize * rows,
+      heightBudget: WINDOW_H - CHROME.total - SAFE_AREA,
+    };
+  };
+
+  it('has the whole 300-puzzle catalogue loaded (so the sweep below is not empty)', () => {
+    expect(puzzles).toHaveLength(300);
+  });
+
+  it('fits every puzzle on BOTH axes', () => {
+    const tooWide: string[] = [];
+    const tooTall: string[] = [];
+    for (const p of puzzles) {
+      const f = fitFor(p.grid as number[][]);
+      if (f.width > f.widthBudget) tooWide.push(`${p.id} (${f.width} > ${f.widthBudget})`);
+      if (f.height > f.heightBudget) tooTall.push(`${p.id} (${f.height} > ${f.heightBudget})`);
+    }
+    expect({ tooWide, tooTall }).toEqual({ tooWide: [], tooTall: [] });
+  });
+
+  it('would catch a puzzle the gridCellMin floor papers over', () => {
+    // The hypothetical that motivates the guard: a 25x25 whose densest row
+    // carries 9 clue numbers. The natural cell is 8, the floor lifts it to 9,
+    // and the width quietly overflows — the exact failure the sweep above
+    // reports, proved here against a shape the catalogue does not contain yet.
+    const l = computeGridLayout({
+      windowWidth: WINDOW_W, windowHeight: WINDOW_H, rows: 25, cols: 25,
+      maxRowClue: 9, maxColClue: 4, safeArea: SAFE_AREA,
+    });
+    expect(l.cellSize).toBe(layout.gridCellMin); // clamped, not chosen
+    expect(l.rowGutter + l.cellSize * 25).toBeGreaterThan(WINDOW_W - layout.screenPadding * 2);
   });
 });
