@@ -31,26 +31,31 @@ const accent = {
   candleGlow: '#C98A3C', // "new best", unlock glow, subtle highlights
 } as const;
 
-/** Region tints — the one place saturated color lives; each region's identity. */
-const region = {
-  pnw: '#5D6B4E', // Pacific Northwest — moss
-  appalachia: '#9C5A3C', // Appalachia — rust
-  british: '#586A78', // British Isles — slate heather
-  outback: '#B5793A', // Australian Outback — red ochre
+/**
+ * Field accents. These hues came from the original region palette, but region
+ * identity now lives in src/content/regions/*.json — nothing here is named after
+ * a region, because the theme must not drift from the content again.
+ */
+const field = {
+  moss: '#5D6B4E', // solved marks, "on" controls, Easy tier
+  rust: '#8A5A3B', // Hard tier. Matches appalachia.json exactly.
 } as const;
 
-/** Difficulty tiers map onto the palette above (color + always a text label). */
+/** Difficulty tiers. Always paired with a text label, never colour alone. */
 const tier = {
-  Easy: region.pnw,
+  Easy: field.moss,
   Medium: paper.shadow,
-  Hard: region.appalachia,
+  Hard: field.rust,
   Expert: accent.stampRed,
 } as const;
+
+/** Control accents — switch tracks and other on/off chrome. */
+const control = { on: field.moss } as const;
 
 /** Feedback / semantic. */
 const feedback = {
   wrong: accent.stampRed, // wrong cell (Cozy mode). Always paired with shake + sound.
-  success: region.pnw, // solved tint on cards
+  success: field.moss, // solved tint on cards
   warning: accent.stampRed,
 } as const;
 
@@ -75,7 +80,8 @@ export const colors = {
   paper,
   ink,
   accent,
-  region,
+  field,
+  control,
   tier,
   feedback,
   cell,
@@ -90,8 +96,6 @@ export const colors = {
   inkFaded: ink.faded,
   warningRed: accent.stampRed,
   candle: accent.candleGlow,
-  pnwMoss: region.pnw,
-  appalachiaRust: region.appalachia,
 } as const;
 
 export type Colors = typeof colors;

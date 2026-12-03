@@ -9,12 +9,7 @@ export interface TierBadgeProps {
   testID?: string;
 }
 
-const TIER_BG: Record<Tier, string> = {
-  Easy: colors.region.pnw,
-  Medium: colors.paper.shadow,
-  Hard: colors.region.appalachia,
-  Expert: colors.accent.stampRed,
-};
+const TIER_BG: Record<Tier, string> = colors.tier;
 
 // Medium's tint (paper.shadow) is light — cream text fails contrast there, so it
 // gets ink text. The others are dark enough for cream. (WCAG AA governs over the

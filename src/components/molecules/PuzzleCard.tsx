@@ -40,7 +40,7 @@ export function PuzzleCard({
       onPress={onPress}
       style={{ marginVertical: spacing.xs }}
     >
-      <PaperSurface variant={isSolved ? 'cream' : 'aged'} padding="md" regionTint={isSolved ? colors.region.pnw : undefined}>
+      <PaperSurface variant={isSolved ? 'cream' : 'aged'} padding="md" regionTint={isSolved ? colors.feedback.success : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.touchTarget + spacing.lg }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xs, letterSpacing: typography.letterSpacing.wider, color: colors.ink.faded }}>
@@ -59,7 +59,7 @@ export function PuzzleCard({
               </Text>
             ) : null}
           </View>
-          {isSolved ? <Feather testID={`${testID}-check`} name="check" size={22} color={colors.region.pnw} /> : null}
+          {isSolved ? <Feather testID={`${testID}-check`} name="check" size={22} color={colors.feedback.success} /> : null}
         </View>
       </PaperSurface>
     </Pressable>

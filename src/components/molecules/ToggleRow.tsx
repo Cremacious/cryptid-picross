@@ -23,7 +23,7 @@ export function ToggleRow({ label, description, value, onValueChange, testID }: 
         testID={`${testID}-switch`}
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ true: colors.region.pnw, false: colors.paper.shadow }}
+        trackColor={{ true: colors.control.on, false: colors.paper.shadow }}
         thumbColor={colors.paper.cream}
       />
     </View>
