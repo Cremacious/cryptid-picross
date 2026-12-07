@@ -19,11 +19,13 @@ describe('elevation', () => {
   });
 
   it('gives raised surfaces a downward offset and real radius', () => {
-    expect(elevation.raised.shadowOffset).toEqual({ width: 0, height: 3 });
+    expect(elevation.raised.shadowOffset).toEqual({ width: 0, height: 1 });
     expect(elevation.raised.shadowRadius).toBeGreaterThan(0);
   });
 
-  it('distinguishes sheet from tray by shadow depth', () => {
-    expect(elevation.tray.shadowRadius).toBeGreaterThan(elevation.sheet.shadowRadius as number);
+  it('keeps every cast shadow soft (Modern Case File): low opacity, never a hard drop', () => {
+    for (const name of ['raised', 'sheet', 'tray'] as const) {
+      expect(elevation[name].shadowOpacity as number).toBeLessThanOrEqual(0.15);
+    }
   });
 });

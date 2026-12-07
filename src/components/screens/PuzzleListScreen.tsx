@@ -19,14 +19,14 @@ export function PuzzleListScreen({ region, onSelectPuzzle, onBack, testID }: Puz
   const solved = useProgressStore((s) => s.solved);
 
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: colors.paper.cream, paddingHorizontal: spacing.md, paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.sm }}>
+    <View testID={testID} style={{ flex: 1, backgroundColor: colors.surface.ground, paddingHorizontal: spacing.md + spacing.xs, paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <IconButton icon="back" variant="ghost" accessibilityLabel="Back" onPress={onBack} testID="list-back" />
+        <IconButton icon="back" accessibilityLabel="Back" onPress={onBack} testID="list-back" />
       </View>
-      <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xl, letterSpacing: typography.letterSpacing.wide, color: colors.ink.primary, marginTop: spacing.sm }}>
+      <Text style={{ ...typography.role.screenTitle, color: colors.ink.primary, marginTop: spacing.md }}>
         {region.name}
       </Text>
-      <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.faded, marginBottom: spacing.md }}>
+      <Text style={{ ...typography.role.caption, color: colors.ink.soft, marginTop: spacing.xs, marginBottom: spacing.md }}>
         {region.tagline}
       </Text>
       <ScrollView>

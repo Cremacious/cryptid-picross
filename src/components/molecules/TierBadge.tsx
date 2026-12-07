@@ -27,20 +27,19 @@ export function TierBadge({ tier, size = 'md', testID }: TierBadgeProps) {
       testID={testID}
       style={{
         backgroundColor: TIER_BG[tier],
-        borderRadius: radius.xs,
+        borderRadius: radius.full,
         paddingVertical: spacing.xxs,
-        paddingHorizontal: spacing.sm,
+        paddingHorizontal: spacing.sm + spacing.xxs,
         alignSelf: 'flex-start',
       }}
     >
       <Text
         allowFontScaling={false}
         style={{
-          fontFamily: typography.fontFamily.display,
-          fontSize: size === 'sm' ? typography.size.xs : typography.size.sm,
-          letterSpacing: typography.letterSpacing.wider,
+          fontFamily: typography.fontFamily.ui,
+          fontWeight: typography.weight.semibold,
+          fontSize: size === 'sm' ? typography.size.xs : 13,
           color: TIER_TEXT[tier],
-          textTransform: 'uppercase',
         }}
       >
         {tier}

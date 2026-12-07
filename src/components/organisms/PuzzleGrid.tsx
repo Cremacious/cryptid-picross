@@ -94,12 +94,15 @@ export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange, safeArea = 0
   });
 
   const clueTextStyle = {
-    fontFamily: typography.fontFamily.display,
+    fontFamily: typography.fontFamily.ui,
+    fontWeight: typography.weight.semibold,
+    fontVariant: ['tabular-nums'] as ['tabular-nums'],
     fontSize: clueFont,
     lineHeight: clueLine,
-    color: colors.ink.soft,
+    color: colors.ink.primary,
   } as const;
-  const clueDoneStyle = { color: colors.ink.faded, textDecorationLine: 'line-through' as const, opacity: 0.5 };
+  // Solved lines fade back rather than strike through — the open clues stay loud.
+  const clueDoneStyle = { color: colors.paper.shadow };
 
   const ready = cellState.length === rows && (rows === 0 || cellState[0]?.length === cols);
   const stateAt = (r: number, c: number): PlayCell => (ready ? cellState[r][c] : 0);

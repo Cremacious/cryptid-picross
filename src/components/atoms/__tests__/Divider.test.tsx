@@ -5,9 +5,9 @@ const flatten = (s: unknown) =>
   Array.isArray(s) ? Object.assign({}, ...(s as unknown[]).flat().filter(Boolean)) : (s as Record<string, unknown>);
 
 describe('Divider', () => {
-  it('defaults to a dashed line', () => {
+  it('defaults to a solid hairline (Modern Case File)', () => {
     render(<Divider testID="d" />);
-    expect(flatten(screen.getByTestId('d').props.style).borderStyle).toBe('dashed');
+    expect(flatten(screen.getByTestId('d').props.style).borderStyle).toBe('solid');
   });
 
   it('supports a solid variant', () => {

@@ -15,12 +15,15 @@ export interface Material {
 export const material = {
   /** The folder the case lives in. Screen ground, tab bodies, header area. */
   kraft: {
-    gradient: [colors.paper.stained, colors.paper.shadow],
-    elevation: elevation.raised,
+    // Modern Case File: the folder is now the flat app ground.
+    gradient: [colors.surface.ground, colors.surface.ground],
+    elevation: elevation.pressed,
   },
   /** Cream paper, cut to its content. Board card, field entries, modals. */
   sheet: {
-    gradient: [colors.paper.highlight, colors.paper.aged],
+    // Flat card — the gradient is kept as a two-stop pair only so the
+    // Material shape stays stable for callers.
+    gradient: [colors.surface.card, colors.surface.card],
     elevation: elevation.sheet,
   },
   /** Dark pressed fibreboard. The tool tray. */

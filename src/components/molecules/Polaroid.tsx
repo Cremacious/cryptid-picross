@@ -129,7 +129,7 @@ export function Polaroid({
         <View
           testID={testID ? `${testID}-art` : undefined}
           style={{
-            backgroundColor: colors.paper.cream,
+            backgroundColor: colors.surface.ground,
             padding: spacing.xs,
             width: artWidth + spacing.xs * 2,
             alignItems: 'center',
@@ -159,8 +159,8 @@ export function Polaroid({
             // (the frame's own background, the polaroid's white lip) —
             // ink.soft against it measures ~9.6:1, comfortably AAA.
             width: '100%',
-            fontFamily: typography.fontFamily.bodyItalic,
-            fontStyle: 'italic',
+            fontFamily: typography.fontFamily.ui,
+            fontWeight: typography.weight.medium,
             fontSize: typography.size.sm,
             color: colors.ink.soft,
             textAlign: 'center',

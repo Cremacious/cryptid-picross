@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { Button } from '@/components/atoms';
-import { layout } from '@/theme';
+import { colors, layout } from '@/theme';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -49,21 +49,23 @@ const flat = (node: { props: any }) => {
   return Array.isArray(s) ? Object.assign({}, ...(s as object[]).flat()) : (s as Record<string, unknown>);
 };
 
-describe('Button depth', () => {
-  it('carries a bottom lip at rest', () => {
+describe('Button surface (Modern Case File)', () => {
+  it('is flat: an even hairline all round, no bottom lip', () => {
     render(<Button label="Continue" onPress={() => {}} testID="b" />);
-    expect(flat(screen.getByTestId('b')).borderBottomWidth).toBe(4);
+    const st = flat(screen.getByTestId('b'));
+    expect(st.borderWidth).toBe(1);
+    expect(st.borderBottomWidth).toBeUndefined();
   });
 
-  it('collapses the lip while pressed, so the face travels down', () => {
+  it('uses oxblood as the primary call-to-action face', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    expect(flat(screen.getByTestId('b')).backgroundColor).toBe(colors.accent.stampRed);
+  });
+
+  it('darkens the face while pressed', () => {
     render(<Button label="Continue" onPress={() => {}} testID="b" />);
     fireEvent(screen.getByTestId('b'), 'pressIn');
-    expect(flat(screen.getByTestId('b')).borderBottomWidth).toBe(1);
-  });
-
-  it('renders a disabled button flat, with no lip to promise a press', () => {
-    render(<Button label="Continue" onPress={() => {}} disabled testID="b" />);
-    expect(flat(screen.getByTestId('b')).borderBottomWidth).toBe(0);
+    expect(flat(screen.getByTestId('b')).backgroundColor).toBe(colors.accent.stampRedDeep);
   });
 
   it('never drops below the touch target floor', () => {
@@ -106,21 +108,4 @@ describe('Button depth', () => {
     expect(bg).not.toBe('transparent');
   });
 
-  // Regression coverage for a review finding: a disabled button's content
-  // box sat 4px lower than a resting button's (padding went entirely to
-  // `paddingTop` even with no lip to collapse into), so a disabled label
-  // looked more "pressed" than an actually-held button. Height is constant
-  // (44) in both states, so comparing `paddingTop` alone is enough — the top
-  // border width never changes between states.
-  it('keeps the label at the same vertical offset whether resting or disabled', () => {
-    const resting = render(<Button label="Continue" onPress={() => {}} testID="b" />);
-    const restingPaddingTop = flat(resting.getByTestId('b')).paddingTop;
-    resting.unmount();
-
-    const disabled = render(<Button label="Continue" onPress={() => {}} disabled testID="b" />);
-    const disabledPaddingTop = flat(disabled.getByTestId('b')).paddingTop;
-
-    expect(disabledPaddingTop).toBe(restingPaddingTop);
-    expect(disabledPaddingTop).toBe(0);
-  });
 });

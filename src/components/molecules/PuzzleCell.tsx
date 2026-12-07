@@ -45,8 +45,9 @@ function fillFor(state: PlayCell): string {
 // (`filledHi`) alone carries the raised illusion. Don't "fix" this by inventing a
 // darker tone — the ceiling is the ink colour itself.
 function edgeColorsFor(state: PlayCell): { hi: string; lo: string } {
-  if (state === 1) return { hi: colors.cell.filledHi, lo: colors.cell.filled };
-  return { hi: colors.paper.highlight, lo: colors.cell.emptyBorder };
+  // Modern Case File: flat cells, one edge colour all round (no bevel).
+  if (state === 1) return { hi: colors.cell.filled, lo: colors.cell.filled };
+  return { hi: colors.cell.emptyBorder, lo: colors.cell.emptyBorder };
 }
 
 function PuzzleCellBase({
@@ -114,7 +115,7 @@ function PuzzleCellBase({
       {state === 2 || state === 3 ? (
         <Text
           allowFontScaling={false}
-          style={{ color: state === 3 ? colors.cell.wrong : colors.cell.markGlyph, fontFamily: typography.fontFamily.display, fontSize: size * 0.6 }}
+          style={{ color: state === 3 ? colors.cell.wrong : colors.cell.markGlyph, fontFamily: typography.fontFamily.ui, fontWeight: typography.weight.semibold, fontSize: size * 0.6 }}
         >
           ×
         </Text>

@@ -108,7 +108,7 @@ export function OnboardingScreen({ onComplete, testID }: OnboardingScreenProps) 
   return (
     <View
       testID={testID}
-      style={{ flex: 1, backgroundColor: colors.paper.cream, paddingHorizontal: spacing.lg, paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md, justifyContent: 'space-between' }}
+      style={{ flex: 1, backgroundColor: colors.surface.ground, paddingHorizontal: spacing.lg, paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md, justifyContent: 'space-between' }}
     >
       {/* dots + skip */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md }}>
@@ -118,7 +118,7 @@ export function OnboardingScreen({ onComplete, testID }: OnboardingScreenProps) 
             <View
               key={i}
               testID={`${testID}-dot-${i}`}
-              style={{ width: 8, height: 8, borderRadius: radius.full, backgroundColor: i === step ? colors.ink.primary : colors.paper.shadow }}
+              style={{ width: 8, height: 8, borderRadius: radius.full, backgroundColor: i === step ? colors.accent.stampRed : colors.surface.sunken }}
             />
           ))}
         </View>
@@ -129,22 +129,22 @@ export function OnboardingScreen({ onComplete, testID }: OnboardingScreenProps) 
           accessibilityLabel="Skip the tutorial"
           style={{ width: 56, alignItems: 'flex-end' }}
         >
-          <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.faded }}>Skip</Text>
+          <Text style={{ ...typography.role.label, color: colors.ink.soft }}>Skip</Text>
         </Pressable>
       </View>
 
       {/* title + tagline + visual */}
       <View style={{ alignItems: 'center', gap: spacing.md }}>
-        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xl, letterSpacing: typography.letterSpacing.wide, color: colors.ink.primary, textAlign: 'center', textTransform: 'uppercase' }}>
+        <Text style={{ ...typography.role.screenTitle, color: colors.ink.primary, textAlign: 'center' }}>
           {current.title}
         </Text>
-        <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.md, color: colors.ink.soft, textAlign: 'center' }}>
+        <Text style={{ ...typography.role.body, color: colors.ink.soft, textAlign: 'center' }}>
           {current.tagline}
         </Text>
 
         {current.example === 'clue-row' ? (
           <View testID={`${testID}-example`} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm }}>
-            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.lg, color: colors.ink.soft, letterSpacing: typography.letterSpacing.wide }}>
+            <Text style={{ fontFamily: typography.fontFamily.ui, fontWeight: typography.weight.semibold, fontSize: typography.size.lg, color: colors.ink.soft, letterSpacing: typography.letterSpacing.wide }}>
               3 1
             </Text>
             <View style={{ flexDirection: 'row' }}>

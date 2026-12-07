@@ -54,6 +54,6 @@ describe('main menu field book', () => {
 
   it('shows how far the investigation has got', () => {
     render(<MainMenuScreen {...baseProps} solvedCount={6} totalCount={300} />);
-    expect(screen.getByText('6 / 300 SIGHTINGS')).toBeTruthy();
+    expect(screen.getByText('6 / 300')).toBeTruthy();
   });
 });

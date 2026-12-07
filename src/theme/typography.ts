@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * typography.ts — fonts, sizes, weights, line-heights, letter-spacing.
  *
@@ -12,7 +14,20 @@
  * Load via expo-font. Fall back to system monospace so text never disappears.
  */
 
+/**
+ * The UI face is the platform's own system font (SF Pro on iOS, Roboto on
+ * Android). It costs nothing to bundle and is what makes the chrome read as a
+ * modern app; the two typewriter faces are now reserved for identity moments
+ * (titles, stamps, case-file prose).
+ */
+const ui = Platform.select({
+  ios: 'System',
+  android: 'sans-serif',
+  default: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+}) as string;
+
 const fontFamily = {
+  ui,
   display: 'SpecialElite_400Regular',
   body: 'CourierPrime_400Regular',
   bodyItalic: 'CourierPrime_400Italic',
@@ -49,6 +64,8 @@ const letterSpacing = {
 
 const weight = {
   regular: '400',
+  medium: '500',
+  semibold: '600',
   bold: '700',
 } as const;
 
@@ -92,32 +109,50 @@ const role = {
     letterSpacing: letterSpacing.widest,
     textTransform: 'uppercase' as const,
   },
+  /** Screen titles stay in the typewriter face — the identity — but sentence case. */
   screenTitle: {
     fontFamily: fontFamily.display,
-    fontSize: size.xl,
-    lineHeight: size.xl * lineHeight.tight,
-    letterSpacing: letterSpacing.wider,
-    textTransform: 'uppercase' as const,
+    fontSize: 30,
+    lineHeight: 30 * lineHeight.tight,
   },
   cardTitle: {
-    fontFamily: fontFamily.display,
-    fontSize: size.lg,
-    lineHeight: size.lg * lineHeight.snug,
-    letterSpacing: letterSpacing.wide,
+    fontFamily: fontFamily.ui,
+    fontWeight: weight.semibold,
+    fontSize: size.md,
+    lineHeight: size.md * lineHeight.snug,
+  },
+  sectionTitle: {
+    fontFamily: fontFamily.ui,
+    fontWeight: weight.bold,
+    fontSize: 18,
+    lineHeight: 18 * lineHeight.snug,
+  },
+  /** Small all-caps eyebrow over a title ("FIELD GUIDE · VOL. I"). */
+  eyebrow: {
+    fontFamily: fontFamily.ui,
+    fontWeight: weight.semibold,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase' as const,
   },
   label: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.ui,
+    fontWeight: weight.semibold,
     fontSize: size.sm,
-    letterSpacing: letterSpacing.wider,
-    textTransform: 'uppercase' as const,
   },
   button: {
-    fontFamily: fontFamily.display,
+    fontFamily: fontFamily.ui,
+    fontWeight: weight.semibold,
     fontSize: size.md,
-    letterSpacing: letterSpacing.wide,
-    textTransform: 'uppercase' as const,
   },
+  /** UI copy — system face. */
   body: {
+    fontFamily: fontFamily.ui,
+    fontSize: size.md,
+    lineHeight: size.md * lineHeight.normal,
+  },
+  /** Case-file prose — field notes, lore. Keeps the typed-report voice. */
+  prose: {
     fontFamily: fontFamily.body,
     fontSize: size.md,
     lineHeight: size.md * lineHeight.normal,
@@ -129,10 +164,9 @@ const role = {
     lineHeight: size.md * lineHeight.normal,
   },
   caption: {
-    fontFamily: fontFamily.bodyItalic,
-    fontStyle: 'italic' as const,
+    fontFamily: fontFamily.ui,
     fontSize: size.sm,
-    lineHeight: size.sm * lineHeight.normal,
+    lineHeight: size.sm * lineHeight.snug,
   },
 } as const;
 

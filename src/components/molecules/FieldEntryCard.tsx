@@ -49,14 +49,14 @@ export function FieldEntryCard({ entry, thumbnail, variant = 'reveal', testID }:
       <View
         style={
           isFirstPerson
-            ? { borderLeftWidth: border.thick, borderLeftColor: colors.paper.shadow, borderStyle: 'dashed', paddingLeft: spacing.sm }
+            ? { borderLeftWidth: border.thick, borderLeftColor: colors.paper.shadow, paddingLeft: spacing.sm }
             : undefined
         }
       >
-        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, letterSpacing: typography.letterSpacing.wide, color: colors.ink.primary, textTransform: 'uppercase' }}>
+        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.lg, lineHeight: typography.size.lg * typography.lineHeight.snug, color: colors.ink.primary }}>
           {entry.title}
         </Text>
-        <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: bodySize, lineHeight: bodySize * 1.5, color: colors.ink.soft, marginTop: spacing.xs }}>
+        <Text style={{ fontFamily: typography.fontFamily.body, fontSize: bodySize, lineHeight: bodySize * 1.5, color: colors.ink.soft, marginTop: spacing.xs + spacing.xxs }}>
           {entry.body}
         </Text>
       </View>

@@ -95,11 +95,11 @@ describe('chrome accounting', () => {
 describe('chrome parts reserve their own content at the Dynamic Type cap', () => {
   const cap = typography.maxChromeScale;
 
-  it('the divider tab reserves its sticker', () => {
-    // DividerTab: PaperSurface padding="xs" around a column of two Texts,
-    // the second with marginTop spacing.xxs. The kraft body adds no padding.
-    const sticker = spacing.xs * 2 + spacing.xxs + (CHROME_TEXT.tabName + CHROME_TEXT.tabFile) * cap;
-    expect(CHROME.tab).toBeGreaterThanOrEqual(sticker);
+  it('the region pill reserves its one line', () => {
+    // DividerTab: a pill with (spacing.xs + spacing.xxs) vertical padding, a
+    // hairline border, and a single row of text.
+    const pill = (spacing.xs + spacing.xxs) * 2 + border.hairline * 2 + CHROME_TEXT.tabName * cap;
+    expect(CHROME.tab).toBeGreaterThanOrEqual(pill);
   });
 
   it('the header reserves the taller of the back button and the title column', () => {
@@ -120,19 +120,19 @@ describe('chrome parts reserve their own content at the Dynamic Type cap', () =>
     // row's Texts off allowFontScaling={false} onto the same cap as every
     // other CHROME part, so it must reserve its content at the cap too.
     const line = typography.size.sm * typography.lineHeight.snug * cap;
-    const row = line + spacing.xxs * 2 + border.hairline * 2;
+    // Modern Case File: each status chip pads (spacing.xxs + 1) vertically.
+    const row = line + (spacing.xxs + 1) * 2 + border.hairline * 2;
     expect(CHROME.status).toBeGreaterThanOrEqual(row);
   });
 
-  it('the tray reserves a tool key, cap plus caption, inside its own padding', () => {
-    // PuzzleToolbar: PaperSurface padding="sm", and each ToolKey is a column
-    // of the fixed cap, a spacing.xxs gap, and the scaling caption.
-    const key = CAP_HEIGHT + spacing.xxs + CHROME_TEXT.toolCaption * cap;
-    expect(CHROME.tray - spacing.sm * 2).toBeGreaterThanOrEqual(key);
-    // The key row's minHeight is derived from CHROME.tray, so the tray is
-    // never SHORTER than this; a floor cannot cap the caption, though, which
-    // is what maxFontSizeMultiplier on it is for.
-    expect(CHROME.tray - spacing.sm * 2).toBeGreaterThanOrEqual(layout.touchTarget);
+  it('the tool bar reserves one row of keys, with the segment caption inside its key', () => {
+    // PuzzleToolbar (Modern Case File): one row of fixed CAP_HEIGHT keys; the
+    // Fill/Mark caption sits inside the segment, which is the key height
+    // minus the well's spacing.xs padding top and bottom.
+    expect(CHROME.tray).toBeGreaterThanOrEqual(CAP_HEIGHT);
+    expect(CAP_HEIGHT).toBeGreaterThanOrEqual(layout.touchTarget);
+    const segmentInner = CAP_HEIGHT - spacing.xs * 2;
+    expect(segmentInner).toBeGreaterThanOrEqual(CHROME_TEXT.toolCaption * cap);
   });
 
   it('the padding reserves the board card bleed: its tilt plus the stamp overhang', () => {

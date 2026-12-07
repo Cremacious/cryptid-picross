@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
-import { PaperSurface, ToolKey } from '@/components/atoms';
-import { colors, spacing, radius, border, elevation } from '@/theme';
-import { CHROME } from './gridSizing';
+import { ToolKey } from '@/components/atoms';
+import { CAP_HEIGHT } from '@/components/atoms/ToolKey';
+import { colors, spacing, radius } from '@/theme';
 
 export interface PuzzleToolbarProps {
   activeTool: 'fill' | 'mark';
@@ -17,17 +17,13 @@ export interface PuzzleToolbarProps {
 }
 
 /**
- * The tool tray — the lid of the evidence box. Dark pressed fibreboard with
- * cream keys set into it, a stitched dashed inner edge, and typed captions.
+ * The tool bar (Modern Case File, Dec 2026): a Fill/Mark segmented control
+ * plus square Undo and Hint keys (and Check in Classic), in one flat row.
  *
- * One structural note: "Check My Work" is a fifth key in the same row rather
- * than a full-width `Button` stacked above the keys. A stacked button made the
- * tray ~48pt taller in Classic than in Cozy, and the tray's height is a term in
- * `CHROME.tray` — the budget `computeGridLayout` subtracts from the window to
- * guarantee the board fits with no scroll fallback. One mode-dependent tray
- * height means either a board that overflows under the tray in Classic or one
- * that is needlessly small in Cozy. As a key it is also simply what it is: a
- * tool you reach for, alongside the others.
+ * "Check My Work" stays a key in the same row rather than a stacked button:
+ * the bar's height is `CHROME.tray`, a fixed term in the budget that
+ * guarantees the board fits with no scroll fallback, so it must not depend on
+ * the mode.
  */
 export function PuzzleToolbar({
   activeTool,
@@ -44,77 +40,76 @@ export function PuzzleToolbar({
   const showCheck = mode === 'classic' && onCheckWork != null;
 
   return (
-    <PaperSurface material="board" padding="sm" testID={testID}>
-      {/* Stitched inner edge: the box-lid cue. Decorative only, so it never
-          eats a touch. */}
+    <View
+      testID={testID}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm + spacing.xs,
+        minHeight: CAP_HEIGHT,
+      }}
+    >
       <View
-        pointerEvents="none"
+        testID={testID ? `${testID}-segments` : undefined}
+        accessibilityRole="radiogroup"
         style={{
-          position: 'absolute',
-          top: spacing.xs,
-          left: spacing.xs,
-          right: spacing.xs,
-          bottom: spacing.xs,
-          borderWidth: border.hairline,
-          borderColor: colors.paper.stained,
-          borderStyle: 'dashed',
-          borderRadius: radius.sm,
-          opacity: 0.35,
-        }}
-      />
-
-      <View
-        style={{
+          flex: 1,
           flexDirection: 'row',
-          justifyContent: 'space-around',
-          alignItems: 'flex-start',
-          minHeight: CHROME.tray - spacing.sm * 2,
+          height: CAP_HEIGHT,
+          padding: spacing.xs,
+          gap: spacing.xs,
+          borderRadius: radius.md + spacing.xs,
+          backgroundColor: colors.surface.sunken,
         }}
       >
         <ToolKey
+          segment
           icon="fill"
-          label="FILL"
+          label="Fill"
           active={activeTool === 'fill'}
           accessibilityLabel="Fill tool"
           onPress={() => onToolChange('fill')}
           testID="tool-fill"
         />
         <ToolKey
+          segment
           icon="mark"
-          label="MARK"
+          label="Mark"
+          accent={colors.accent.stampRed}
           active={activeTool === 'mark'}
           accessibilityLabel="Mark tool"
           onPress={() => onToolChange('mark')}
           testID="tool-mark"
         />
-        <ToolKey
-          icon="undo"
-          label="UNDO"
-          disabled={!canUndo}
-          accessibilityLabel="Undo"
-          onPress={onUndo}
-          testID="tool-undo"
-        />
-        <ToolKey
-          icon="hint"
-          label="HINT"
-          disabled={noHints}
-          badgeCount={hintCount}
-          accessibilityLabel={`Hint, ${hintCount} remaining`}
-          onPress={onHint}
-          testID="tool-hint"
-        />
-        {showCheck ? (
-          <ToolKey
-            icon="check"
-            label="CHECK"
-            accessibilityLabel="Check my work"
-            onPress={onCheckWork}
-            testID="tool-check"
-          />
-        ) : null}
       </View>
-    </PaperSurface>
+      <ToolKey
+        icon="undo"
+        label="Undo"
+        disabled={!canUndo}
+        accessibilityLabel="Undo"
+        onPress={onUndo}
+        testID="tool-undo"
+      />
+      <ToolKey
+        icon="hint"
+        label="Hint"
+        accent={colors.accent.candleGlow}
+        disabled={noHints}
+        badgeCount={hintCount}
+        accessibilityLabel={`Hint, ${hintCount} remaining`}
+        onPress={onHint}
+        testID="tool-hint"
+      />
+      {showCheck ? (
+        <ToolKey
+          icon="check"
+          label="Check"
+          accessibilityLabel="Check my work"
+          onPress={onCheckWork}
+          testID="tool-check"
+        />
+      ) : null}
+    </View>
   );
 }
 

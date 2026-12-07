@@ -15,8 +15,8 @@ export default function RevealRoute() {
 
   if (!puzzle) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ink.primary, alignItems: 'center', justifyContent: 'center', padding: spacing.lg }}>
-        <Text style={{ fontFamily: typography.fontFamily.body, color: colors.paper.cream, textAlign: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.surface.night, alignItems: 'center', justifyContent: 'center', padding: spacing.lg }}>
+        <Text style={{ ...typography.role.body, color: colors.surface.nightText, textAlign: 'center' }}>
           No case file found for this sighting.
         </Text>
       </View>

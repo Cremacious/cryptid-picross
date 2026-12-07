@@ -46,11 +46,12 @@ describe('PuzzleToolbar', () => {
     expect(onHint).not.toHaveBeenCalled();
   });
 
-  it('renders four labelled tool keys', () => {
+  it('labels Fill and Mark inline and gives every key a spoken name', () => {
     render(<PuzzleToolbar {...baseProps} />);
-    for (const label of ['FILL', 'MARK', 'UNDO', 'HINT']) {
-      expect(screen.getByText(label)).toBeTruthy();
-    }
+    expect(screen.getByText('Fill')).toBeTruthy();
+    expect(screen.getByText('Mark')).toBeTruthy();
+    expect(screen.getByLabelText('Undo')).toBeTruthy();
+    expect(screen.getByLabelText('Hint, 3 remaining')).toBeTruthy();
   });
 
   it('marks the active tool selected for assistive tech', () => {

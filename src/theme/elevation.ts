@@ -13,34 +13,34 @@ import { colors } from './colors';
 const warm = colors.shadow.color;
 
 export const elevation = {
-  /** Buttons and tool keys at rest: a real lip plus a soft cast shadow. */
+  /** Small controls at rest: a barely-there warm lift. */
   raised: {
     shadowColor: warm,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 1,
   } as ViewStyle,
 
-  /** Paper sitting on the folder. */
+  /** Cards on the ground: soft and diffuse, never a hard drop. */
   sheet: {
     shadowColor: warm,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
-    shadowRadius: 12,
-    elevation: 7,
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    elevation: 3,
   } as ViewStyle,
 
-  /** The tool tray — heaviest object on screen. */
+  /** The tool bar — reads as one floating control. */
   tray: {
     shadowColor: warm,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    elevation: 9,
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 4,
   } as ViewStyle,
 
-  /** Pressed into its parent: no cast shadow at all. */
+  /** Flat on its parent: no cast shadow at all. */
   pressed: {
     shadowOpacity: 0,
     shadowRadius: 0,

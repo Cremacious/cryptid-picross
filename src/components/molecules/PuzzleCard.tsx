@@ -3,6 +3,7 @@ import { Pressable, View, Text } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { PaperSurface } from '@/components/atoms';
 import { colors, typography, spacing, layout, elevation } from '@/theme';
+import { pluralize } from '@/utils/pluralize';
 import { Tier } from '@/engine';
 import { formatTime } from '@/utils/formatTime';
 import { TierBadge } from './TierBadge';
@@ -40,20 +41,13 @@ export function PuzzleCard({
       onPress={onPress}
       style={{ marginVertical: spacing.xs }}
     >
-      {/* `variant` (not `material`) on purpose: solved cards stay the lighter
-          `cream` gradient so a solved card still reads lighter than an
-          unsolved `aged` one at a glance — that distinction is deliberate,
-          not something this sweep should collapse. `material="sheet"` would
-          give both states the same (aged) gradient. The warm cast shadow is
-          layered on directly via `style`, independent of which gradient
-          `variant` picks — PaperSurface composes `lift` and `style`
-          independently, so this gets the same elevation.sheet shadow every
-          other swept card got without touching the gradient. */}
+      {/* Solved cards are the bright card; unsolved ones sit back on the
+          ground tone with only a hairline — so the two states read apart at a
+          glance, alongside the revealed name, best time and check. */}
       <PaperSurface
         variant={isSolved ? 'cream' : 'aged'}
-        padding="md"
-        regionTint={isSolved ? colors.feedback.success : undefined}
         style={elevation.sheet}
+        padding="md"
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.touchTarget + spacing.lg }}>
           <View style={{ flex: 1 }}>
@@ -62,19 +56,19 @@ export function PuzzleCard({
                 floor for this xs caption. ink.soft clears 7.38:1 / 9.59:1,
                 matching the fix DividerTab already applies on the sheet
                 material for the same reason. */}
-            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xs, letterSpacing: typography.letterSpacing.wider, color: colors.ink.soft }}>
-              {`SIGHTING ${pad3(puzzleNumber)}`}
+            <Text style={{ ...typography.role.eyebrow, color: colors.ink.soft }}>
+              {`Sighting ${pad3(puzzleNumber)}`}
             </Text>
-            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, color: colors.ink.primary, marginTop: spacing.xxs }}>
+            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.lg, color: colors.ink.primary, marginTop: spacing.xs }}>
               {isSolved ? puzzleName : '???'}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs }}>
-              <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.soft }}>{size}</Text>
+              <Text style={{ ...typography.role.caption, fontVariant: ['tabular-nums'], color: colors.ink.soft }}>{size}</Text>
               <TierBadge tier={tier} size="sm" />
             </View>
             {isSolved && bestTime !== undefined ? (
-              <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.soft, marginTop: spacing.xs }}>
-                {`best ${formatTime(bestTime)}${bestMistakes !== undefined ? ` · ${bestMistakes} mistakes` : ''}`}
+              <Text style={{ ...typography.role.caption, fontVariant: ['tabular-nums'], color: colors.ink.soft, marginTop: spacing.xs }}>
+                {`Best ${formatTime(bestTime)}${bestMistakes !== undefined ? ` · ${pluralize(bestMistakes, 'mistake')}` : ''}`}
               </Text>
             ) : null}
           </View>

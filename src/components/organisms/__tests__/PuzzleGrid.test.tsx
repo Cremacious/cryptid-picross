@@ -81,24 +81,27 @@ describe('PuzzleGrid', () => {
     expect(useUiStore.getState().cellState[0][1]).toBe(3);
   });
 
-  it('crosses off a clue once its line is completed correctly', () => {
+  // Modern Case File: a completed line's clue fades back to paper.shadow
+  // instead of being struck through.
+  const DONE = '#B7A47C';
+  it('fades a clue once its line is completed correctly', () => {
     render(<PuzzleGrid puzzle={TARGET} mode="cozy" onWin={() => {}} />);
-    // Row 0 target is [1,0] -> clue [1]. Before playing, it is not crossed off.
-    expect(flat(screen.getByTestId('rowclue-0-0').props.style).textDecorationLine).toBeUndefined();
-    // Fill (0,0): row 0 now matches the target exactly -> its clue is crossed off.
+    // Row 0 target is [1,0] -> clue [1]. Before playing, it is not faded.
+    expect(flat(screen.getByTestId('rowclue-0-0').props.style).color).not.toBe(DONE);
+    // Fill (0,0): row 0 now matches the target exactly -> its clue fades.
     fireEvent.press(screen.getByTestId('cell-0-0'));
-    expect(flat(screen.getByTestId('rowclue-0-0').props.style).textDecorationLine).toBe('line-through');
+    expect(flat(screen.getByTestId('rowclue-0-0').props.style).color).toBe(DONE);
     // Column 0 target is [1,0] -> also complete after that same fill.
-    expect(flat(screen.getByTestId('colclue-0-0').props.style).textDecorationLine).toBe('line-through');
+    expect(flat(screen.getByTestId('colclue-0-0').props.style).color).toBe(DONE);
     // Row 1 (target [0,1]) is still unfinished.
-    expect(flat(screen.getByTestId('rowclue-1-0').props.style).textDecorationLine).toBeUndefined();
+    expect(flat(screen.getByTestId('rowclue-1-0').props.style).color).not.toBe(DONE);
   });
 
-  it('does NOT cross off a clue when the right count is filled in the wrong place', () => {
+  it('does NOT fade a clue when the right count is filled in the wrong place', () => {
     render(<PuzzleGrid puzzle={TARGET} mode="classic" onWin={() => {}} />);
     // Row 0 target [1,0], clue [1]. Fill the wrong cell (0,1): count matches but pattern doesn't.
     fireEvent.press(screen.getByTestId('cell-0-1'));
-    expect(flat(screen.getByTestId('rowclue-0-0').props.style).textDecorationLine).toBeUndefined();
+    expect(flat(screen.getByTestId('rowclue-0-0').props.style).color).not.toBe(DONE);
   });
 
   it('reports progress toward the solution when onProgressChange is given', () => {

@@ -10,9 +10,9 @@ export interface DividerProps {
 }
 
 export function Divider({
-  color = colors.ink.faded,
+  color = colors.surface.hairline,
   spacing = 'md',
-  variant = 'dashed',
+  variant = 'solid',
   testID,
 }: DividerProps) {
   const line = {

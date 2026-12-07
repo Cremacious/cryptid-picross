@@ -18,7 +18,7 @@ describe('RevealScreen', () => {
 
   it('shows a new-best callout when isNewBest and bestTime are given', () => {
     render(<RevealScreen puzzle={easyPuzzle} bestTime={75} isNewBest onBackToSelection={() => {}} testID="reveal" />);
-    expect(screen.getByText(/New Best · 01:15/)).toBeTruthy();
+    expect(screen.getByText(/New best · 01:15/)).toBeTruthy();
   });
 
   it('always offers Back to the List and calls it', () => {

@@ -19,8 +19,10 @@ export function RegionCard({ region, progress, isLocked, isComingSoon, onPress, 
   const subtitle = isComingSoon
     ? 'Coming soon'
     : isLocked
-      ? 'Locked · tap to unlock'
+      ? `${progress.total} sightings · locked`
       : `${progress.solved} / ${progress.total} sightings`;
+
+  const pct = progress.total > 0 ? Math.min(1, progress.solved / progress.total) : 0;
 
   return (
     <Pressable
@@ -28,7 +30,7 @@ export function RegionCard({ region, progress, isLocked, isComingSoon, onPress, 
       accessibilityRole="button"
       accessibilityLabel={`${region.name}${isLocked ? ', locked' : ''}`}
       onPress={onPress}
-      style={{ opacity: isLocked ? 0.45 : 1, marginVertical: spacing.xs }}
+      style={{ marginVertical: spacing.xs + spacing.xxs }}
     >
       <PaperSurface
         material="sheet"
@@ -39,25 +41,46 @@ export function RegionCard({ region, progress, isLocked, isComingSoon, onPress, 
             : undefined
         }
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.touchTarget + spacing.lg }}>
-          <View style={{ width: 44, height: 44, borderRadius: radius.md, backgroundColor: region.tint }} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, color: colors.ink.primary, letterSpacing: typography.letterSpacing.wide }}>
-              {region.name}
-            </Text>
-            {/* ink.faded measures 3.77:1 on the sheet material's aged stop — under
-                AA for this 14pt italic caption. ink.soft clears 7.38:1 there,
-                same fix DividerTab already applies on the same material. */}
-            <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.sm, color: colors.ink.soft, marginTop: spacing.xxs }}>
-              {subtitle}
-            </Text>
-          </View>
-          <Feather
-            testID={showLock ? `${testID}-lock` : `${testID}-chevron`}
-            name={showLock ? 'lock' : 'chevron-right'}
-            size={20}
-            color={colors.ink.soft}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.touchTarget + spacing.sm }}>
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: radius.md - spacing.xxs,
+              backgroundColor: region.tint,
+            }}
           />
+          <View style={{ flex: 1, gap: spacing.xs + spacing.xxs }}>
+            <Text style={{ ...typography.role.cardTitle, color: colors.ink.primary }}>{region.name}</Text>
+            {showLock ? (
+              <Text style={{ ...typography.role.caption, color: colors.ink.soft }}>{subtitle}</Text>
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <View style={{ flex: 1, height: 4, borderRadius: radius.full, backgroundColor: colors.surface.track, overflow: 'hidden' }}>
+                  <View style={{ height: 4, width: `${pct * 100}%`, backgroundColor: region.tint }} />
+                </View>
+                <Text style={{ ...typography.role.caption, fontSize: typography.size.xs, fontVariant: ['tabular-nums'], color: colors.ink.soft }}>
+                  {subtitle}
+                </Text>
+              </View>
+            )}
+          </View>
+          {isLocked && !isComingSoon ? (
+            <View
+              testID={`${testID}-lock`}
+              style={{ paddingHorizontal: spacing.sm + spacing.xs, height: 32, borderRadius: radius.full, backgroundColor: colors.accent.stampRed, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
+            >
+              <Feather name="lock" size={13} color={colors.paper.highlight} />
+              <Text style={{ ...typography.role.label, fontSize: 13, color: colors.paper.highlight }}>Unlock</Text>
+            </View>
+          ) : (
+            <Feather
+              testID={showLock ? `${testID}-lock` : `${testID}-chevron`}
+              name={showLock ? 'lock' : 'chevron-right'}
+              size={20}
+              color={colors.ink.faded}
+            />
+          )}
         </View>
       </PaperSurface>
     </Pressable>

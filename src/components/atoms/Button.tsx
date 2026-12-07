@@ -6,14 +6,14 @@ import Animated, {
   withTiming,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { colors, typography, spacing, radius, motion, border, layout, elevation } from '@/theme';
+import { colors, typography, spacing, radius, motion, border, layout } from '@/theme';
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** `quiet` is an outline button for the dark reveal ground. */
+  variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   loading?: boolean;
@@ -43,47 +43,45 @@ export interface ButtonProps {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-// Button heights per COMPONENT_LIBRARY.md 1.1.
-const HEIGHT: Record<NonNullable<ButtonProps['size']>, number> = { sm: 32, md: 44, lg: 56 };
-
-// The lip's resting thickness. It collapses to 1 under a finger (the face
-// travels down into it) and vanishes to 0 on a disabled button — nothing
-// left to promise a press.
-const LIP = 4;
+// Button heights. Modern Case File: md is a comfortable 52pt, lg 56.
+const HEIGHT: Record<NonNullable<ButtonProps['size']>, number> = { sm: 36, md: 52, lg: 56 };
 
 function palette(variant: NonNullable<ButtonProps['variant']>): {
-  face: readonly [string, string];
+  face: string;
+  pressedFace: string;
   frame: string;
-  lip: string;
   text: string;
 } {
   switch (variant) {
     case 'secondary':
-      // Keeps the outline identity (accent-coloured frame and text) but a
-      // fully transparent fill has no body for a lip to belong to — a lip
-      // reads as an object's bottom edge only when there's a face above it
-      // to cast it. So it gets a light paper face instead of `transparent`;
-      // both tones already exist in colors.ts, so this adds no new hue.
       return {
-        face: [colors.paper.highlight, colors.paper.cream],
-        frame: colors.ink.primary,
-        lip: colors.paper.shadow,
+        face: colors.surface.card,
+        pressedFace: colors.surface.sunken,
+        frame: colors.surface.hairline,
         text: colors.ink.primary,
+      };
+    case 'quiet':
+      return {
+        face: 'transparent',
+        pressedFace: colors.surface.nightCard,
+        frame: colors.surface.nightHairline,
+        text: colors.surface.nightText,
       };
     case 'danger':
       return {
-        face: [colors.paper.highlight, colors.paper.cream],
+        face: colors.surface.card,
+        pressedFace: colors.surface.sunken,
         frame: colors.accent.stampRed,
-        lip: colors.accent.stampRedDeep,
         text: colors.accent.stampRed,
       };
     case 'primary':
     default:
+      // Oxblood is the one call-to-action colour (paper.highlight on it: 7.6:1).
       return {
-        face: [colors.ink.soft, colors.ink.primary],
-        frame: colors.ink.primary,
-        lip: colors.ink.deep,
-        text: colors.paper.cream,
+        face: colors.accent.stampRed,
+        pressedFace: colors.accent.stampRedDeep,
+        frame: colors.accent.stampRed,
+        text: colors.paper.highlight,
       };
   }
 }
@@ -106,10 +104,6 @@ export function Button({
   const scale = useSharedValue(1);
   const reduced = useReducedMotion();
   const inactive = disabled || loading;
-  // Plain React state for the lip: press feedback here needs to be read back
-  // out of a style object in tests, which a Reanimated shared value can't be.
-  // The scale animation below is a separate, Reanimated-driven effect — both
-  // run off the same press, but neither replaces the other.
   const [pressed, setPressed] = useState(false);
 
   const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -120,48 +114,21 @@ export function Button({
     onPress();
   };
 
-  const lipWidth = disabled || loading ? 0 : pressed ? 1 : LIP;
-
   const container: ViewStyle = {
     minHeight: Math.max(HEIGHT[size], layout.touchTarget), // never below the touch target floor
-    backgroundColor: p.lip, // the well the face sits in/travels into — never bare page
+    backgroundColor: pressed && !inactive ? p.pressedFace : p.face,
     borderColor: p.frame,
-    borderWidth: border.thick,
-    borderBottomWidth: lipWidth,
-    borderBottomColor: p.lip,
+    borderWidth: border.hairline,
     borderRadius: radius.md,
-    // The face travels down into the lip instead of the button resizing, but
-    // an inactive button has no lip to collapse into — its padding goes to
-    // the bottom instead, so the content box stays the same height (38) and
-    // the label's top offset matches rest (2), not a pressed-looking offset.
-    paddingTop: inactive ? 0 : LIP - lipWidth,
-    paddingBottom: inactive ? LIP : 0,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
     opacity: disabled ? 0.4 : 1,
     alignSelf: fullWidth ? 'stretch' : 'flex-start',
-    ...(lipWidth === LIP ? elevation.raised : null),
-  };
-  const face: ViewStyle = {
-    alignSelf: 'stretch',
-    flexGrow: 1,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
   };
   const text: TextStyle = {
-    fontFamily: typography.fontFamily.display,
-    fontSize: typography.size.md,
-    // `wide` (1.5), not `wider` (2.5) — `typography.role.button` already
-    // specs `wide` for this exact case ("buttons, labels"; `wider` is for
-    // tier badges/small caps). Button's inline style had drifted from that
-    // role and used `wider`, which on a long label like the paywall's
-    // "UNLOCK EVERYTHING — $1.99" added ~25pt of extra letter-spacing —
-    // enough by itself to force a wrap that `wide` does not.
-    letterSpacing: typography.letterSpacing.wide,
+    ...typography.role.button,
     color: p.text,
-    textTransform: 'uppercase',
   };
 
   return (
@@ -183,7 +150,7 @@ export function Button({
       onPress={press}
       style={[container, animStyle]}
     >
-      <LinearGradient colors={p.face} style={face}>
+      <>
         {loading ? (
           <ActivityIndicator testID={`${testID}-spinner`} color={p.text} />
         ) : (
@@ -218,7 +185,7 @@ export function Button({
             {label}
           </Text>
         )}
-      </LinearGradient>
+      </>
     </AnimatedPressable>
   );
 }

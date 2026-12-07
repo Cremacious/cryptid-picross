@@ -8,11 +8,9 @@ const flat = (s: unknown) =>
   Array.isArray(s) ? Object.assign({}, ...(s as unknown[]).flat().filter(Boolean)) : (s as Record<string, unknown>);
 
 describe('PuzzleCard', () => {
-  it('keeps the solved card lighter than the unsolved one — different gradients, same warm shadow', () => {
-    // Solved and unsolved cards are a deliberate `variant` distinction (cream
-    // vs aged), not an artifact of the material swap this screen's cards
-    // otherwise got — a future edit that collapses them to the same
-    // `material="sheet"` gradient should fail this test.
+  it('keeps the solved card brighter than the unsolved one — different fills, same warm shadow', () => {
+    // Solved vs unsolved is a deliberate visual distinction; a future edit
+    // that collapses both to one fill should fail this test.
     const { unmount } = render(
       <PuzzleCard puzzleNumber={1} puzzleName="Unsolved" size="5x5" tier="Easy" isSolved={false} onPress={() => {}} testID="unsolved" />,
     );
@@ -23,22 +21,17 @@ describe('PuzzleCard', () => {
       <PuzzleCard puzzleNumber={1} puzzleName="Solved" size="5x5" tier="Easy" isSolved bestTime={10} onPress={() => {}} testID="solved" />,
     );
     const solvedColors = screen.UNSAFE_getByType(LinearGradient).props.colors;
-
     expect(solvedColors).not.toEqual(unsolvedColors);
 
-    // Both still carry the same warm cast shadow (elevation.sheet), applied
-    // via `style` independently of which gradient `variant` picked — find it
-    // on whichever View in the tree carries it (PaperSurface's own node).
     const shadowed = screen.UNSAFE_getAllByType(View).map((v) => flat(v.props.style)).find((s) => s.shadowColor);
     expect(shadowed?.shadowColor).toBe('#8A7443');
     expect(shadowed?.shadowRadius).toBe(material.sheet.elevation.shadowRadius);
   });
 
-
   it('hides the name as ??? when unsolved and shows the sighting number', () => {
     render(<PuzzleCard puzzleNumber={1} puzzleName="The Roadside Encounter" size="8x8" tier="Easy" isSolved={false} onPress={() => {}} testID="card" />);
     expect(screen.getByText('???')).toBeTruthy();
-    expect(screen.getByText(/SIGHTING\s*001/)).toBeTruthy();
+    expect(screen.getByText(/Sighting\s*001/)).toBeTruthy();
     expect(screen.queryByText('The Roadside Encounter')).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { ToolKey } from '@/components/atoms';
-import { layout } from '@/theme';
+import { colors, layout } from '@/theme';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -25,14 +25,23 @@ describe('ToolKey', () => {
     expect(s.minHeight).toBeGreaterThanOrEqual(layout.touchTarget);
   });
 
-  it('is raised when inactive and pressed in when active', () => {
+  it('shows the active tool by fill (ink face), not by colour alone', () => {
     const { rerender } = render(
       <ToolKey icon="fill" label="FILL" accessibilityLabel="Fill tool" onPress={() => {}} testID="k" />,
     );
-    expect(flat(screen.getByTestId('k-cap')).borderBottomWidth).toBeGreaterThan(0);
+    expect(flat(screen.getByTestId('k-cap')).backgroundColor).toBe(colors.surface.card);
 
     rerender(<ToolKey icon="fill" label="FILL" accessibilityLabel="Fill tool" onPress={() => {}} active testID="k" />);
-    expect(flat(screen.getByTestId('k-cap')).borderBottomWidth).toBe(0);
+    expect(flat(screen.getByTestId('k-cap')).backgroundColor).toBe(colors.ink.primary);
+  });
+
+  it('shows its caption inline only as a segment', () => {
+    const { rerender } = render(
+      <ToolKey icon="fill" label="Fill" accessibilityLabel="Fill tool" onPress={() => {}} testID="k" />,
+    );
+    expect(screen.queryByText('Fill')).toBeNull();
+    rerender(<ToolKey segment icon="fill" label="Fill" accessibilityLabel="Fill tool" onPress={() => {}} testID="k" />);
+    expect(screen.getByText('Fill')).toBeTruthy();
   });
 
   it('reports active state to assistive tech, not just visually', () => {
@@ -65,30 +74,8 @@ describe('ToolKey', () => {
   });
 });
 
-// Regression coverage for two review findings on Button.tsx that this
-// component deliberately avoided — both are correct today but would
-// silently regress without a test pinning them down.
-describe('ToolKey depth geometry', () => {
-  it('lands the disabled glyph at the same vertical offset as resting, not the sunken active offset', () => {
-    const { rerender } = render(
-      <ToolKey icon="fill" label="FILL" accessibilityLabel="Fill tool" onPress={() => {}} testID="k" />,
-    );
-    const rest = flat(screen.getByTestId('k-cap'));
-
-    rerender(<ToolKey icon="fill" label="FILL" accessibilityLabel="Fill tool" onPress={() => {}} disabled testID="k" />);
-    const off = flat(screen.getByTestId('k-cap'));
-
-    // Same total offset of the glyph from the cap's top edge: resting uses
-    // border, disabled uses padding instead, but the sum must match so the
-    // glyph doesn't visibly jump when a key becomes disabled.
-    expect((off.paddingTop as number) ?? 0).toBe((rest.paddingTop as number) ?? 0);
-
-    rerender(<ToolKey icon="fill" label="FILL" accessibilityLabel="Fill tool" onPress={() => {}} active testID="k" />);
-    const activeOffset = flat(screen.getByTestId('k-cap'));
-    expect((activeOffset.paddingTop as number) ?? 0).toBeGreaterThan((off.paddingTop as number) ?? 0);
-  });
-
-  it('never leaves the cap background transparent, in any state', () => {
+describe('ToolKey surfaces', () => {
+  it('never leaves a square key transparent, in any state', () => {
     const states: Array<Partial<{ active: boolean; disabled: boolean }>> = [{}, { active: true }, { disabled: true }];
     for (const extra of states) {
       render(

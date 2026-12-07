@@ -25,7 +25,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   // label. ink.soft clears 7.38:1 there, the same fix DividerTab already
   // applies on the same material for the same reason.
   return (
-    <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.sm, letterSpacing: typography.letterSpacing.wider, color: colors.ink.soft, textTransform: 'uppercase', marginBottom: spacing.sm }}>
+    <Text style={{ ...typography.role.eyebrow, color: colors.ink.soft, marginBottom: spacing.sm + spacing.xxs }}>
       {children}
     </Text>
   );
@@ -56,16 +56,16 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
   };
 
   return (
-    <ScrollView testID={testID} style={{ flex: 1, backgroundColor: colors.paper.cream }} contentContainerStyle={{ paddingHorizontal: spacing.md, paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md, gap: spacing.md }}>
+    <ScrollView testID={testID} style={{ flex: 1, backgroundColor: colors.surface.ground }} contentContainerStyle={{ paddingHorizontal: spacing.md + spacing.xs, paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md, gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <IconButton icon="back" variant="ghost" accessibilityLabel="Back" onPress={onBack} testID="settings-back" />
-        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xl, letterSpacing: typography.letterSpacing.wider, color: colors.ink.primary, textTransform: 'uppercase', marginLeft: spacing.sm }}>
+        <IconButton icon="back" accessibilityLabel="Back" onPress={onBack} testID="settings-back" />
+        <Text style={{ ...typography.role.screenTitle, fontSize: typography.size.xl, color: colors.ink.primary, marginLeft: spacing.md }}>
           Settings
         </Text>
       </View>
 
       <PaperSurface material="sheet" padding="md">
-        <SectionLabel>Investigation Style</SectionLabel>
+        <SectionLabel>Investigation style</SectionLabel>
         <ModeToggle mode={mode} onChange={setMode} testID="settings-mode" />
       </PaperSurface>
 
@@ -82,12 +82,12 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
       </PaperSurface>
 
       <PaperSurface material="sheet" padding="md">
-        <SectionLabel>Field Data</SectionLabel>
-        <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.md, color: colors.ink.soft, marginBottom: spacing.sm }}>
+        <SectionLabel>Field data</SectionLabel>
+        <Text style={{ ...typography.role.body, color: colors.ink.soft, marginBottom: spacing.sm + spacing.xs }}>
           {`${solvedCount} sighting${solvedCount === 1 ? '' : 's'} confirmed`}
         </Text>
         <Button
-          label={confirmClear ? 'Tap again to confirm' : 'Clear All Data'}
+          label={confirmClear ? 'Tap again to confirm' : 'Clear all data'}
           variant="danger"
           fullWidth
           onPress={handleClear}
@@ -98,7 +98,7 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
       <PaperSurface material="sheet" padding="md">
         <SectionLabel>Purchases</SectionLabel>
         <Button
-          label={restoreBusy ? 'Restoring…' : 'Restore Purchases'}
+          label={restoreBusy ? 'Restoring…' : 'Restore purchases'}
           variant="secondary"
           fullWidth
           disabled={restoreBusy || !onRestore}
@@ -110,14 +110,14 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
           // stop) — under AA for this sm caption. ink.soft clears 7.38:1 there.
           <Text
             testID="settings-restore-status"
-            style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.sm, color: colors.ink.soft, textAlign: 'center', marginTop: spacing.sm }}
+            style={{ ...typography.role.caption, color: colors.ink.soft, textAlign: 'center', marginTop: spacing.sm }}
           >
             {restoreStatus}
           </Text>
         ) : null}
       </PaperSurface>
 
-      <Text style={{ fontFamily: typography.fontFamily.body, fontSize: typography.size.xs, color: colors.ink.faded, textAlign: 'center', marginTop: spacing.sm }}>
+      <Text style={{ ...typography.role.caption, fontSize: typography.size.xs, color: colors.ink.soft, textAlign: 'center', marginTop: spacing.sm }}>
         {`Picross: Cryptozoology · v${APP_VERSION}`}
       </Text>
     </ScrollView>

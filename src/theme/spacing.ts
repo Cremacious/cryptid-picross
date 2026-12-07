@@ -18,14 +18,19 @@ export const spacing = {
   '3xl': 64,
 } as const;
 
-/** Corner radii — deliberately restrained. */
+/**
+ * Corner radii. The Modern Case File redesign (Dec 2026) rounds cards and
+ * buttons up to a contemporary 14–20pt; stamps and cells stay tight so they
+ * still read as printed matter.
+ */
 export const radius = {
   none: 0,
-  xs: 2, // tier badges, stamps
-  sm: 4, // cells, chips
-  md: 8, // cards, buttons, surfaces
-  lg: 12, // large panels (rare)
-  full: 999, // pills, the world-map pins
+  xs: 2, // stamps
+  sm: 5, // cells
+  md: 14, // buttons, controls, small cards
+  lg: 18, // cards, the board
+  xl: 22, // hero cards
+  full: 999, // pills, chips, round buttons
 } as const;
 
 /** Border widths. Dashed is the house default (solid feels clinical). */

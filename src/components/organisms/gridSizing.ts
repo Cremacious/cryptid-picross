@@ -53,12 +53,11 @@ export interface GridLayout {
  * `typography.maxChromeScale` for the worst case these parts must hold.
  */
 export const CHROME_TEXT = {
-  /** DividerTab region name — Special Elite at typography.size.xs. */
-  tabName: 12,
-  /** DividerTab "FILE 028 / 060" caption — Courier Prime at 8pt. */
-  tabFile: 9,
-  /** ToolKey caption ("FILL") — Special Elite at typography.size.xs. */
-  toolCaption: 12,
+  /** Region pill text — system face at typography.size.xs (one line; the
+   *  name and the "028 / 060" position share it). Line box ~1.2em. */
+  tabName: 15,
+  /** Tool segment caption ("Fill") — system face at 15pt. Line box ~1.2em. */
+  toolCaption: 18,
   /** Header title — pinned lineHeight, so this is exact, not measured. */
   headerTitle: typography.size.lg * typography.lineHeight.tight,
   /** Header subtitle — pinned lineHeight. */
@@ -84,9 +83,9 @@ export const CHROME_PADDING = {
 } as const;
 
 const PARTS = {
-  // DividerTab: measured 31 = 8 sticker padding + 2 + the two text lines
-  // (12 + 9). At the chrome cap the text is 25.2, so the part needs 35.2.
-  tab: 36,
+  // Region pill (Modern Case File): 12 vertical padding + 2 hairline + one
+  // 15px line at default type = 29; at the chrome cap the line is 18, so 32.
+  tab: 32,
   // Header row: measured 44, set by the back IconButton's fixed
   // layout.touchTarget floor — at default type the title/subtitle column
   // beside it is 41 (23 pinned + 18 pinned), under the floor. It takes the
@@ -103,13 +102,11 @@ const PARTS = {
   // other parts didn't pay. At the cap the line is 18.9 * 1.2 = 22.68, so the
   // part needs 22.68 + 6 = 28.68; 32 is what this reserves.
   status: 32,
-  // Tool tray: measured 68 natural = 38 ToolKey cap + 2 gap + 12 caption
-  // + 16 tray padding (the key's own 44pt touch floor is already cleared by
-  // its 52pt content). At the chrome cap the caption is 14.4, so the part
-  // needs 70.4. PuzzleToolbar derives the key row's minHeight from this
-  // value, so the tray is this tall by construction — note that a minHeight
-  // is a floor and cannot cap the caption; the cap does that.
-  tray: 76,
+  // Tool bar (Modern Case File): one row of 52pt keys — the Fill/Mark
+  // segment carries its caption inside the key, so nothing stacks under it.
+  // The segment caption at the chrome cap (18 * 1.2 = 21.6) sits well inside
+  // the 44pt inner segment. 4pt of slack over the 52pt key.
+  tray: 56,
   padding: CHROME_PADDING.gaps + CHROME_PADDING.cardBleed,
 };
 

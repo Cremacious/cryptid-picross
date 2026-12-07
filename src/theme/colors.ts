@@ -68,15 +68,15 @@ const feedback = {
 
 /** Puzzle cell surfaces. */
 const cell = {
-  empty: paper.cream,
-  emptyBorder: paper.shadow,
+  empty: '#FFFBF2', // surface.card — Modern Case File: flat white-cream cells
+  emptyBorder: '#DCD0B4', // soft hairline grid; the 5-cell rules stay ink.faded
   filled: ink.primary,
   filledHi: '#6B665F', // ink.primary lightened ~30% — the raised cell's lit top-left edge
   // No filledLo: ink.primary already sits at ~13% lightness, so a hue-faithful darkening
   // measures ~1.17-1.20:1 against `filled` — below what a 1px border can show even at the
   // largest cell size (56px). See PuzzleCell.tsx `edgeColorsFor` for the one-sided-bevel
   // decision this led to.
-  marked: paper.aged,
+  marked: '#F4EEE1', // surface.ground — a marked cell recedes slightly
   markGlyph: accent.stampRed,
   wrong: accent.stampRed,
 } as const;
@@ -92,6 +92,26 @@ const shadow = {
 /** Dark pressed fibreboard — the tool tray. */
 const board = { light: '#4E3E28', dark: '#2C2215' } as const;
 
+/**
+ * Modern Case File surfaces (Dec 2026 redesign). Flat fills replace the
+ * paper gradients + grain: one ground, one card, one sunken well, and a
+ * hairline. The palette is unchanged — these are the same warm creams,
+ * just used as solid planes so the UI reads as a modern app, not a prop.
+ */
+const surface = {
+  ground: '#F4EEE1', // app background
+  card: '#FFFBF2', // cards, sheets, the board
+  sunken: '#E9DFC9', // segmented-control wells, progress tracks
+  track: '#ECE3CF', // progress-bar tracks
+  hairline: 'rgba(43,36,27,0.10)', // 1px card / control borders
+  scrim: 'rgba(43,36,27,0.6)', // modal backdrop
+  night: '#211B14', // the reveal screen's dark ground
+  nightCard: 'rgba(244,238,225,0.06)', // cards on the night ground
+  nightHairline: 'rgba(244,238,225,0.14)',
+  nightText: '#E8DFC8', // body text on night (12.9:1)
+  nightMuted: '#A99A7C', // captions on night (6.4:1)
+} as const;
+
 export const colors = {
   paper,
   ink,
@@ -103,6 +123,7 @@ export const colors = {
   cell,
   shadow,
   board,
+  surface,
 
   // Flat convenience aliases used widely across the specs:
   paperCream: paper.cream,

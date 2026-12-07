@@ -68,9 +68,10 @@ describe('PaperSurface materials', () => {
   // exact near-miss that let PuzzleCard's solved tone regress in Task 15 — so
   // each variant pins the two stops it is defined as.
   it.each([
-    ['cream', [colors.paper.highlight, colors.paper.cream]],
-    ['aged', [colors.paper.highlight, colors.paper.aged]],
-    ['stained', [colors.paper.highlight, colors.paper.stained]],
+    // Modern Case File: the legacy variants map onto the three flat planes.
+    ['cream', [colors.surface.card, colors.surface.card]],
+    ['aged', [colors.surface.ground, colors.surface.ground]],
+    ['stained', [colors.surface.sunken, colors.surface.sunken]],
   ] as const)('still honours the legacy variant prop: %s', (variant, stops) => {
     render(<PaperSurface testID="s" variant={variant} />);
     expect(screen.getByTestId('s-gradient').props.colors).toEqual(stops.map((c) => processColor(c)));
@@ -83,9 +84,9 @@ describe('PaperSurface materials', () => {
     );
   });
 
-  it('lays grain over every material, and only PaperSurface owns it', () => {
+  it('is flat: no paper grain overlay (Modern Case File)', () => {
     render(<PaperSurface testID="s" material="kraft" />);
-    expect(screen.getByTestId('s-grain')).toBeTruthy();
+    expect(screen.queryByTestId('s-grain')).toBeNull();
   });
 });
 
@@ -125,7 +126,7 @@ describe('PaperSurface keeps the clip off the shadow caster (iOS clipsToBounds)'
     render(<PaperSurface testID="s" material="sheet" />);
     expect(flat(clipNodeOf('s').props.style)).toMatchObject({
       overflow: 'hidden',
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
     });
   });
 

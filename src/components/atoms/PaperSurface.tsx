@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Image, StyleProp, ViewStyle, StyleSheet } from 'react-native';
+import { View, StyleProp, ViewStyle, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, radius, material, elevation, MaterialName } from '@/theme';
 
@@ -16,13 +16,13 @@ export interface PaperSurfaceProps {
   testID?: string;
 }
 
+// Modern Case File: surfaces are flat fills. The legacy variants map onto
+// the three flat planes (card, ground, sunken) instead of paper gradients.
 const BASE: Record<NonNullable<PaperSurfaceProps['variant']>, string> = {
-  cream: colors.paper.cream,
-  aged: colors.paper.aged,
-  stained: colors.paper.stained,
+  cream: colors.surface.card,
+  aged: colors.surface.ground,
+  stained: colors.surface.sunken,
 };
-
-const GRAIN = require('../../../assets/images/grain.png');
 
 /**
  * The corner radii the clip node has to copy off the outer node, so the
@@ -33,7 +33,7 @@ const GRAIN = require('../../../assets/images/grain.png');
  */
 function cornersOf(style: ViewStyle | undefined): ViewStyle {
   return {
-    borderRadius: style?.borderRadius ?? radius.md,
+    borderRadius: style?.borderRadius ?? radius.lg,
     borderTopLeftRadius: style?.borderTopLeftRadius,
     borderTopRightRadius: style?.borderTopRightRadius,
     borderBottomLeftRadius: style?.borderBottomLeftRadius,
@@ -60,7 +60,7 @@ export function PaperSurface({
   const grad = materialProp
     ? material[materialProp].gradient
     : variant
-      ? ([colors.paper.highlight, BASE[variant]] as const)
+      ? ([BASE[variant], BASE[variant]] as const)
       : material.sheet.gradient;
   const lift = materialProp
     ? material[materialProp].elevation
@@ -80,7 +80,18 @@ export function PaperSurface({
     // silhouette from the layer's backing, not from its children.
     <View
       testID={testID}
-      style={[{ borderRadius: radius.md, backgroundColor: grad[0] }, lift, style]}
+      style={[
+        {
+          borderRadius: radius.lg,
+          backgroundColor: grad[0],
+          // Cards get a hairline edge so they separate from the ground without
+          // leaning on the shadow; the full-bleed ground (kraft) does not.
+          borderWidth: materialProp === 'kraft' ? 0 : 1,
+          borderColor: colors.surface.hairline,
+        },
+        lift,
+        style,
+      ]}
     >
       <View
         style={[
@@ -102,13 +113,6 @@ export function PaperSurface({
           colors={grad}
           style={{ padding: spacing[padding], flexGrow: 1 }}
         >
-          <View
-            testID={testID ? `${testID}-grain` : undefined}
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-          >
-            <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} />
-          </View>
           {regionTint ? (
             <View
               testID="tint-overlay"

@@ -5,7 +5,7 @@ describe('DividerTab', () => {
   it('shows the region name and the position within it', () => {
     render(<DividerTab regionName="PACIFIC NORTHWEST" tint="#5D6B4E" index={28} total={60} testID="tab" />);
     expect(screen.getByText('PACIFIC NORTHWEST')).toBeTruthy();
-    expect(screen.getByText('FILE 028 / 060')).toBeTruthy();
+    expect(screen.getByText('028 / 060')).toBeTruthy();
   });
 
   it('paints the spine in the region tint', () => {
@@ -17,6 +17,6 @@ describe('DividerTab', () => {
 
   it('zero-pads both numbers so the label does not reflow between puzzles', () => {
     render(<DividerTab regionName="X" tint="#5D6B4E" index={7} total={60} testID="tab" />);
-    expect(screen.getByText('FILE 007 / 060')).toBeTruthy();
+    expect(screen.getByText('007 / 060')).toBeTruthy();
   });
 });
