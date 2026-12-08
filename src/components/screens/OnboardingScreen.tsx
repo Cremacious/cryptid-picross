@@ -29,7 +29,8 @@ const HERO_ID = 'southwest-049';
  */
 export function OnboardingScreen({ onStartTutorial, onSkip, onClose, testID = 'onboarding' }: OnboardingScreenProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  const bottomGap = insets.bottom + (windowHeight >= 800 ? spacing.md : spacing.sm);
   const [page, setPage] = useState(0);
   const scroller = useRef<ScrollView>(null);
   const pageWidth = width > 0 ? width : 390;
@@ -48,7 +49,7 @@ export function OnboardingScreen({ onStartTutorial, onSkip, onClose, testID = 'o
   const quit = onClose ?? onSkip;
 
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: colors.surface.ground, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, spacing.md) }}>
+    <View testID={testID} style={{ flex: 1, backgroundColor: colors.surface.ground, paddingTop: insets.top, paddingBottom: bottomGap }}>
       {/* Top bar: back (pages 2–3) and Skip / Close. */}
       <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md }}>
         {page > 0 ? (

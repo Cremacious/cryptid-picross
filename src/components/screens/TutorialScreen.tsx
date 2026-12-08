@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, LayoutChangeEvent } from 'react-native';
+import { View, Text, Pressable, LayoutChangeEvent, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, typography, spacing, radius } from '@/theme';
 import type { Grid, Puzzle, PlayGrid } from '@/engine';
@@ -85,6 +85,8 @@ export const TUTORIAL_STEPS: Step[] = [
  */
 export function TutorialScreen({ onFinish, onSkip, testID = 'tutorial' }: TutorialScreenProps) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const bottomGap = insets.bottom + (windowHeight >= 800 ? spacing.md : spacing.sm);
   const [step, setStep] = useState(0);
   const [board, setBoard] = useState({ width: 0, height: 0 });
 
@@ -144,7 +146,7 @@ export function TutorialScreen({ onFinish, onSkip, testID = 'tutorial' }: Tutori
   return (
     <View
       testID={testID}
-      style={{ flex: 1, backgroundColor: colors.surface.ground, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, spacing.md), paddingHorizontal: spacing.md + spacing.xs, gap: spacing.md }}
+      style={{ flex: 1, backgroundColor: colors.surface.ground, paddingTop: insets.top, paddingBottom: bottomGap, paddingHorizontal: spacing.md + spacing.xs, gap: spacing.md }}
     >
       <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <View

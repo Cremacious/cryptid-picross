@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, LayoutChangeEvent } from 'react-native';
+import { View, Text, Pressable, LayoutChangeEvent, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, elevation } from '@/theme';
@@ -59,6 +59,9 @@ export function PuzzlePlayScreen({
   const reset = useUiStore((s) => s.reset);
   const heartsLeft = Math.max(0, MISTAKE_LIMIT - errors);
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  // Lift the tool bar off the bottom edge; taller phones can spare more.
+  const bottomGap = insets.bottom + (windowHeight >= 800 ? spacing.md : spacing.sm);
 
   const [hintsRemaining, setHintsRemaining] = useState(HINT_LIMIT);
   const [board, setBoard] = useState({ width: 0, height: 0 });
@@ -115,7 +118,7 @@ export function PuzzlePlayScreen({
     <View testID="play-screen" style={{ flex: 1, backgroundColor: colors.surface.ground }}>
       <View
         testID="play-rows"
-        style={{ flex: 1, paddingTop: insets.top + spacing.xs, paddingBottom: Math.max(insets.bottom, spacing.sm) }}
+        style={{ flex: 1, paddingTop: insets.top + spacing.xs, paddingBottom: bottomGap }}
       >
         {/* Header: back · title · menu, then the slim lives/timer line. */}
         <View testID="play-header" style={{ paddingHorizontal: spacing.sm }}>
