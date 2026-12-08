@@ -37,6 +37,7 @@ export default function PuzzleRoute() {
       regionTint={region?.tint ?? colors.paper.shadow}
       indexInRegion={indexInRegion}
       regionTotal={region?.totalPuzzles ?? 0}
+      onHowToPlay={() => router.push('/tutorial?from=puzzle')}
       onExit={() => safeBack(router, `/region/${puzzle.metadata.regionId}`)}
       // Replace (not push): a solved puzzle stays off the back stack, so the reveal — and
       // any puzzle reached via "Next" — sits directly on the region list. Back always

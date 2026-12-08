@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Pressable, LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, typography, spacing, radius, border, elevation } from '@/theme';
+import { Feather } from '@expo/vector-icons';
+import { colors, typography, spacing, radius, elevation } from '@/theme';
 import { Puzzle } from '@/engine';
 import { useUiStore, useProgressStore, MISTAKE_LIMIT } from '@/state';
-import { IconButton, Button, PaperSurface, Stamp } from '@/components/atoms';
-import { TierBadge, DividerTab } from '@/components/molecules';
+import { IconButton, Button } from '@/components/atoms';
 import { PuzzleGrid, PuzzleToolbar } from '@/components/organisms';
 import { formatTime } from '@/utils/formatTime';
 
@@ -14,9 +14,11 @@ export interface PuzzlePlayScreenProps {
   mode: 'cozy' | 'classic';
   onExit: () => void;
   onSolved?: (time: number, mistakes: number) => void;
+  /** Opens the tutorial (from the puzzle menu). */
+  onHowToPlay?: () => void;
   /** Region.name, e.g. "The Pacific Northwest". */
   regionName: string;
-  /** Region.tint — the divider tab's spine colour. */
+  /** Region.tint. Kept for callers; the cleaner board no longer paints it. */
   regionTint: string;
   /** 1-based position of this puzzle in its region. */
   indexInRegion: number;
@@ -28,24 +30,20 @@ const HINT_LIMIT = 3;
 const pad3 = (n: number) => String(n).padStart(3, '0');
 
 /**
- * The puzzle screen (Modern Case File, Dec 2026).
+ * The puzzle screen (Overhaul 2, Dec 2026).
  *
- * Flat ground, the board on one rounded card, and every non-board element —
- * region pill, title row, status chips, tool bar — budgeted in `CHROME` so the
- * whole board always fits without scrolling. The owner's note for this screen
- * was "the grid itself needs to be large and the focus as much as possible".
- *
- * The ground is a full-bleed `PaperSurface` (kraft = the flat app ground); the
- * safe-area padding sits on the inner `play-rows` column so the ground bleeds
- * under the notch and the home indicator.
+ * Three rows and nothing else: a header (back, title, menu) with a slim
+ * lives/timer line under it, the board, and the tool bar. The board's row is
+ * `flex: 1` and measured with `onLayout`, so the grid sizes itself to the
+ * room it really has on every iPhone instead of a hand-kept budget.
  */
 export function PuzzlePlayScreen({
   puzzle,
   mode,
   onExit,
   onSolved,
+  onHowToPlay,
   regionName,
-  regionTint,
   indexInRegion,
   regionTotal,
 }: PuzzlePlayScreenProps) {
@@ -62,14 +60,11 @@ export function PuzzlePlayScreen({
   const heartsLeft = Math.max(0, MISTAKE_LIMIT - errors);
   const insets = useSafeAreaInsets();
 
-  // The one number `computeGridLayout` cannot work out for itself: this screen
-  // lays out inside the safe area, but `useWindowDimensions()` inside
-  // PuzzleGrid reports the full screen height. Without this the board is
-  // sized for 81–93pt it does not have on every notched iPhone, and with no
-  // scroll fallback its bottom rows land under the tray.
-  const safeArea = insets.top + insets.bottom;
-
   const [hintsRemaining, setHintsRemaining] = useState(HINT_LIMIT);
+  const [board, setBoard] = useState({ width: 0, height: 0 });
+  const [zoomAvailable, setZoomAvailable] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Live timer (stops at win).
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -94,6 +89,8 @@ export function PuzzlePlayScreen({
     for (let r = 0; r < grid.length; r += 1) {
       for (let c = 0; c < grid[r].length; c += 1) {
         if (grid[r][c] === 1 && cellState[r]?.[c] !== 1) {
+          // A hint never lands on a marked cell's toggle: clear the mark first.
+          if (cellState[r]?.[c] === 2) tap(r, c, 'mark');
           tap(r, c, 'fill');
           setHintsRemaining((h) => h - 1);
           return;
@@ -102,129 +99,73 @@ export function PuzzlePlayScreen({
     }
   }, [hintsRemaining, puzzle.grid, cellState, tap]);
 
-  // Status chips: flat pills on the ground (Modern Case File).
-  const chip = {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm + spacing.xs,
-    paddingVertical: spacing.xxs + 1,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface.card,
-    borderWidth: border.hairline,
-    borderColor: colors.surface.hairline,
-  };
-  const statusLabel = {
-    fontFamily: typography.fontFamily.ui,
-    fontWeight: typography.weight.medium,
-    fontSize: typography.size.xs,
-    color: colors.ink.soft,
-  };
+  const onBoardLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBoard((b) => (b.width === width && b.height === height ? b : { width, height }));
+  }, []);
+
+  const onZoomAvailableChange = useCallback((available: boolean) => {
+    setZoomAvailable(available);
+    if (!available) setZoomed(false);
+  }, []);
+
+  const subtitle = [regionName.replace(/^The /, ''), puzzle.difficulty.tier].filter(Boolean).join(' · ');
 
   return (
-    <PaperSurface
-      material="kraft"
-      padding="none"
-      testID="play-folder"
-      // `borderRadius: 0` because this surface is the device rectangle, not a
-      // cut card — PaperSurface's default `radius.md` would notch all four
-      // screen corners and show the page through them. `elevation.pressed`
-      // because the folder is the bottom-most surface on the screen: there is
-      // nothing underneath for it to cast onto, and material.kraft's `raised`
-      // lift would be a full-screen shadow layer that never renders.
-      style={{ flex: 1, borderRadius: 0, ...elevation.pressed }}
-    >
-      {/* The five chrome rows, in `CHROME`'s own order: tab, header, status,
-          board, tray. Every margin between them is a term in
-          `CHROME_PADDING.gaps`, which is hand-summed and cannot see a sixth
-          row being added — so PuzzlePlayScreen.test.tsx asserts this node's
-          child count, and a new row fails that test instead of silently
-          pushing the board's bottom cells under the tray. */}
+    <View testID="play-screen" style={{ flex: 1, backgroundColor: colors.surface.ground }}>
       <View
         testID="play-rows"
-        style={{
-          flex: 1,
-          paddingTop: insets.top + spacing.xs,
-          paddingBottom: insets.bottom + spacing.xs,
-        }}
+        style={{ flex: 1, paddingTop: insets.top + spacing.xs, paddingBottom: Math.max(insets.bottom, spacing.sm) }}
       >
-        {/* The divider tab — a tab, so it is cut to its label and sits flush
-            left rather than spanning the folder. */}
-        <View style={{ paddingHorizontal: spacing.md, alignItems: 'center' }}>
-          <DividerTab
-            testID="play-tab"
-            regionName={regionName}
-            tint={regionTint}
-            index={indexInRegion}
-            total={regionTotal}
-          />
-        </View>
-
-        {/* Title row — on the folder, not on the card. */}
-        <View
-          testID="play-header"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-            paddingHorizontal: spacing.md,
-            marginTop: spacing.xs,
-          }}
-        >
-          <IconButton icon="back" variant="default" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {/* Title and subtitle scale, but capped: this row's height is
-                CHROME.header, a fixed term in the board's budget. */}
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={typography.maxChromeScale}
-              style={{
-                fontFamily: typography.fontFamily.display,
-                fontSize: typography.size.lg,
-                lineHeight: typography.size.lg * typography.lineHeight.tight,
-                color: colors.ink.primary,
-              }}
+        {/* Header: back · title · menu, then the slim lives/timer line. */}
+        <View testID="play-header" style={{ paddingHorizontal: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <IconButton icon="back" variant="ghost" accessibilityLabel="Back" onPress={onExit} testID="play-back" />
+            <View
+              style={{ flex: 1, alignItems: 'center', minWidth: 0, paddingHorizontal: spacing.xs }}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={`Sighting ${puzzle.metadata.order}, ${subtitle}${regionTotal ? `, number ${indexInRegion} of ${regionTotal}` : ''}`}
             >
-              {`Sighting ${pad3(puzzle.metadata.order)}`}
-            </Text>
-            <Text
-              numberOfLines={1}
-              maxFontSizeMultiplier={typography.maxChromeScale}
-              style={{
-                fontFamily: typography.fontFamily.ui,
-                fontSize: typography.size.xs,
-                // Pinned so CHROME.header does not move with font metrics.
-                lineHeight: typography.size.xs * typography.lineHeight.normal,
-                color: colors.ink.soft,
-              }}
-            >
-              {puzzle.subtitle}
-            </Text>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={typography.maxChromeScale}
+                style={{
+                  fontFamily: typography.fontFamily.display,
+                  fontSize: typography.size.lg,
+                  lineHeight: typography.size.lg * typography.lineHeight.tight,
+                  color: colors.ink.primary,
+                }}
+              >
+                {`Sighting ${pad3(puzzle.metadata.order)}`}
+              </Text>
+              <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={typography.maxChromeScale}
+                style={{
+                  fontFamily: typography.fontFamily.ui,
+                  fontWeight: typography.weight.medium,
+                  fontSize: typography.size.xs,
+                  lineHeight: typography.size.xs * typography.lineHeight.normal,
+                  color: colors.ink.soft,
+                }}
+              >
+                {subtitle}
+              </Text>
+            </View>
+            <IconButton icon="more" variant="ghost" accessibilityLabel="Puzzle menu" onPress={() => setMenuOpen(true)} testID="play-menu" />
           </View>
-          <TierBadge tier={puzzle.difficulty.tier} />
-        </View>
 
-        {/* Status chips: lives and elapsed time as two flat pills. */}
-        <View
-          testID="play-status"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: spacing.sm,
-            marginTop: spacing.xs,
-            marginHorizontal: spacing.md,
-          }}
-        >
-          <View style={chip}>
-            <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
-              Lives
-            </Text>
+          <View
+            testID="play-status"
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm, marginTop: spacing.xxs }}
+          >
             {/* State is carried by the glyph (solid vs outline) and a spoken
                 count, not by colour alone. */}
             <View
               testID="play-lives"
-              accessibilityLabel={`${heartsLeft} of ${MISTAKE_LIMIT} mistakes remaining`}
+              accessible
+              accessibilityLabel={`${heartsLeft} of ${MISTAKE_LIMIT} lives left`}
               style={{ flexDirection: 'row', gap: spacing.xxs }}
             >
               {Array.from({ length: MISTAKE_LIMIT }).map((_, i) => (
@@ -233,8 +174,8 @@ export function PuzzlePlayScreen({
                   testID={`heart-${i}`}
                   maxFontSizeMultiplier={typography.maxChromeScale}
                   style={{
-                    fontSize: typography.size.sm,
-                    lineHeight: typography.size.sm * typography.lineHeight.snug,
+                    fontSize: typography.size.md,
+                    lineHeight: typography.size.md * typography.lineHeight.snug,
                     color: i < heartsLeft ? colors.accent.stampRed : colors.ink.faded,
                   }}
                 >
@@ -242,22 +183,16 @@ export function PuzzlePlayScreen({
                 </Text>
               ))}
             </View>
-          </View>
-
-          <View style={chip}>
-            <Text maxFontSizeMultiplier={typography.maxChromeScale} style={statusLabel}>
-              Time
-            </Text>
             <Text
               testID="play-timer"
               maxFontSizeMultiplier={typography.maxChromeScale}
+              accessibilityLabel={`Time ${formatTime(elapsed)}`}
               style={{
                 fontFamily: typography.fontFamily.ui,
                 fontWeight: typography.weight.semibold,
                 fontVariant: ['tabular-nums'],
                 fontSize: typography.size.sm,
-                lineHeight: typography.size.sm * typography.lineHeight.snug,
-                color: colors.ink.primary,
+                color: colors.ink.soft,
               }}
             >
               {formatTime(elapsed)}
@@ -265,47 +200,24 @@ export function PuzzlePlayScreen({
           </View>
         </View>
 
-        {/* The board. `flex: 1` lives on this wrapper so the card itself stays
-            cut to its content — a sheet of paper, not a stretched panel. */}
+        {/* The board: measured, so the grid gets every point it can use. */}
         <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: spacing.sm,
-            marginTop: spacing.xs,
-          }}
+          testID="play-board"
+          onLayout={onBoardLayout}
+          style={{ flex: 1, marginHorizontal: spacing.sm, marginVertical: spacing.sm, alignItems: 'center', justifyContent: 'center' }}
         >
-          {/* Not a shadow caster — the card carries its own `material.sheet`
-              lift now. This wrapper exists only to be the positioning context
-              the stamp hangs off, and to carry the rotation so the card and its
-              shadow tilt together while the screen and the grid inside it stay
-              square. */}
-          <View>
-            <PaperSurface material="sheet" padding="sm" testID="play-card">
-              <PuzzleGrid puzzle={puzzle} mode={mode} onWin={handleWin} safeArea={safeArea} />
-            </PaperSurface>
-
-            {/* Absolutely positioned over the card's bottom-right corner, so it
-                costs the board no height. It is a child of this unclipped
-                wrapper rather than of the PaperSurface, so its overhang is not
-                cut off. */}
-            <View
-              pointerEvents="none"
-              style={{ position: 'absolute', right: -spacing.xs, bottom: -spacing.xs }}
-            >
-              <Stamp
-                testID="play-stamp"
-                state={status === 'won' ? 'confirmed' : 'unverified'}
-                size="sm"
-                rotation={-7}
-              />
-            </View>
-          </View>
+          <PuzzleGrid
+            puzzle={puzzle}
+            mode={mode}
+            onWin={handleWin}
+            width={board.width}
+            height={board.height}
+            zoomed={zoomed}
+            onZoomAvailableChange={onZoomAvailableChange}
+          />
         </View>
 
-        {/* The tray. */}
-        <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.sm }}>
+        <View style={{ paddingHorizontal: spacing.sm + spacing.xs }}>
           <PuzzleToolbar
             activeTool={tool}
             mode={mode}
@@ -314,10 +226,59 @@ export function PuzzlePlayScreen({
             onHint={handleHint}
             canUndo={historyLength > 0}
             hintCount={hintsRemaining}
+            zoomAvailable={zoomAvailable}
+            zoomed={zoomed}
+            onToggleZoom={() => setZoomed((z) => !z)}
             testID="play-toolbar"
           />
         </View>
       </View>
+
+      {/* Puzzle menu. */}
+      {menuOpen ? (
+        <Pressable
+          testID="play-menu-sheet"
+          onPress={() => setMenuOpen(false)}
+          accessibilityLabel="Close menu"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.scrim, justifyContent: 'flex-end' }}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{
+              margin: spacing.sm,
+              marginBottom: Math.max(insets.bottom, spacing.sm),
+              backgroundColor: colors.surface.card,
+              borderRadius: radius.xl,
+              padding: spacing.sm,
+              gap: spacing.xs,
+              ...elevation.sheet,
+            }}
+          >
+            <MenuRow
+              icon="rotate-ccw"
+              label="Restart puzzle"
+              testID="menu-restart"
+              onPress={() => {
+                setMenuOpen(false);
+                setHintsRemaining(HINT_LIMIT);
+                reset();
+              }}
+            />
+            {onHowToPlay ? (
+              <MenuRow
+                icon="play-circle"
+                label="How to play"
+                testID="menu-how-to-play"
+                onPress={() => {
+                  setMenuOpen(false);
+                  onHowToPlay();
+                }}
+              />
+            ) : null}
+            <MenuRow icon="x" label="Close" testID="menu-close" onPress={() => setMenuOpen(false)} />
+          </Pressable>
+        </Pressable>
+      ) : null}
 
       {/* Fail state: three mistakes end the sighting. */}
       {status === 'lost' ? (
@@ -332,14 +293,54 @@ export function PuzzlePlayScreen({
             <Text style={{ ...typography.role.body, color: colors.ink.soft, textAlign: 'center' }}>
               Three mistakes and the sighting slipped away.
             </Text>
-            <Button label="Try Again" fullWidth onPress={reset} testID="play-retry" />
+            <Button
+              label="Try Again"
+              fullWidth
+              onPress={() => {
+                setHintsRemaining(HINT_LIMIT);
+                reset();
+              }}
+              testID="play-retry"
+            />
             <Text onPress={onExit} accessibilityRole="button" style={{ ...typography.role.label, color: colors.ink.soft, marginTop: spacing.xs, paddingVertical: spacing.sm }}>
               Back to the region
             </Text>
           </View>
         </View>
       ) : null}
-    </PaperSurface>
+    </View>
+  );
+}
+
+function MenuRow({
+  icon,
+  label,
+  onPress,
+  testID,
+}: {
+  icon: React.ComponentProps<typeof Feather>['name'];
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        minHeight: 52,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.md,
+        backgroundColor: pressed ? colors.surface.sunken : 'transparent',
+      })}
+    >
+      <Feather name={icon} size={20} color={colors.ink.primary} />
+      <Text style={{ ...typography.role.label, color: colors.ink.primary }}>{label}</Text>
+    </Pressable>
   );
 }
 

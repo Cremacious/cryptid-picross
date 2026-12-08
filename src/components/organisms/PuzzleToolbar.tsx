@@ -13,17 +13,17 @@ export interface PuzzleToolbarProps {
   onCheckWork?: () => void;
   canUndo: boolean;
   hintCount: number;
+  /** Show the zoom key (the board is too dense to tap comfortably at fit size). */
+  zoomAvailable?: boolean;
+  zoomed?: boolean;
+  onToggleZoom?: () => void;
   testID?: string;
 }
 
 /**
- * The tool bar (Modern Case File, Dec 2026): a Fill/Mark segmented control
- * plus square Undo and Hint keys (and Check in Classic), in one flat row.
- *
- * "Check My Work" stays a key in the same row rather than a stacked button:
- * the bar's height is `CHROME.tray`, a fixed term in the budget that
- * guarantees the board fits with no scroll fallback, so it must not depend on
- * the mode.
+ * The tool bar: a Fill/Mark segmented control plus square keys for Zoom (big
+ * boards only), Undo and Hint (and Check in Classic), in one flat row so the
+ * bar's height never changes with the mode or the board.
  */
 export function PuzzleToolbar({
   activeTool,
@@ -34,6 +34,9 @@ export function PuzzleToolbar({
   onCheckWork,
   canUndo,
   hintCount,
+  zoomAvailable = false,
+  zoomed = false,
+  onToggleZoom,
   testID,
 }: PuzzleToolbarProps) {
   const noHints = hintCount <= 0;
@@ -45,7 +48,7 @@ export function PuzzleToolbar({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: spacing.sm + spacing.xs,
+        gap: spacing.sm,
         minHeight: CAP_HEIGHT,
       }}
     >
@@ -82,6 +85,16 @@ export function PuzzleToolbar({
           testID="tool-mark"
         />
       </View>
+      {zoomAvailable && onToggleZoom ? (
+        <ToolKey
+          icon={zoomed ? 'zoomOut' : 'zoomIn'}
+          label={zoomed ? 'Fit' : 'Zoom'}
+          active={zoomed}
+          accessibilityLabel={zoomed ? 'Zoom out to fit the whole board' : 'Zoom in on the board'}
+          onPress={onToggleZoom}
+          testID="tool-zoom"
+        />
+      ) : null}
       <ToolKey
         icon="undo"
         label="Undo"

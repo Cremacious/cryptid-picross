@@ -43,6 +43,8 @@ export default function SettingsRoute() {
       onRestore={onRestore}
       restoreStatus={status}
       restoreBusy={busy}
+      onHowToPlay={() => router.push('/tutorial?from=settings')}
+      onReplayIntro={() => router.push('/onboarding?from=settings')}
     />
   );
 }

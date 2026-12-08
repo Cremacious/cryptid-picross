@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { View, Text, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { colors, typography } from '@/theme';
+import * as Haptics from 'expo-haptics';
+import { colors, typography, radius } from '@/theme';
 import { Puzzle, deriveClues, PlayCell, isLineComplete } from '@/engine';
-import { useUiStore, PuzzleStatus } from '@/state';
+import { useUiStore, useSettingsStore, PuzzleStatus } from '@/state';
 import { PuzzleCell } from '@/components/molecules';
-import { computeGridLayout } from './gridSizing';
+import type { CellHighlight } from '@/components/molecules/PuzzleCell';
+import { computeBoardLayout, cellAt, strokeSteps, axisFor, clampPan, BoardLayout } from './gridSizing';
 
 export interface PuzzleGridProps {
   puzzle: Puzzle;
@@ -14,25 +16,51 @@ export interface PuzzleGridProps {
   onWin: (time: number, mistakes: number) => void;
   onProgressChange?: (progress: number) => void;
   /**
-   * Vertical safe-area the *screen* has already spent, normally
-   * `insets.top + insets.bottom` from `useSafeAreaInsets()`.
-   *
-   * This cannot be read here: `useWindowDimensions()` below reports the FULL
-   * screen height on iOS (notch and home indicator included), while the
-   * screen that renders this grid lays out inside the safe area. The grid has
-   * no way to know how much of that height its host gave away — only the host
-   * does — and the number is large: 20pt on an SE, 81–93pt on every notched
-   * iPhone, which dwarfs every named part of `CHROME`. Left unpassed the
-   * board is sized for space it does not have, and because there is no scroll
-   * fallback and the tray paints after the board, the bottom rows end up
-   * underneath the tray where they cannot be tapped.
-   *
-   * Defaults to 0 so a non-safe-area host (tests, storybook) still compiles.
+   * The box the board may fill, gutters included — the host measures it with
+   * `onLayout`. 0 (first render, tests) lays the board out at the minimum
+   * cell size until a real measurement arrives.
    */
-  safeArea?: number;
+  width?: number;
+  height?: number;
+  /** Zoom mode (only honoured when the board is big enough to need it). */
+  zoomed?: boolean;
+  /** Told whenever the board starts or stops needing a zoom control. */
+  onZoomAvailableChange?: (available: boolean) => void;
+  /** Point at one row (the tutorial): its clue and empty cells are tinted. */
+  focusRow?: number;
+  testID?: string;
 }
 
-export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange, safeArea = 0 }: PuzzleGridProps) {
+type Cell = { r: number; c: number };
+
+/**
+ * The play grid (Overhaul 2, Dec 2026).
+ *
+ * One gesture owns the whole cell area, so a finger can press and slide to
+ * fill (or clear, or mark) a run of cells in one stroke. The stroke locks to
+ * the row or column it first moves along and paints every cell it crosses,
+ * even on a fast swipe. While a finger is down the row and column under it
+ * are shaded, their clues light up, and a bubble counts the cells painted.
+ *
+ * On big boards where fit-size cells drop below `ZOOM_THRESHOLD`, the host
+ * can switch on zoom: cells grow to `ZOOM_CELL`, the clue strips stay pinned
+ * to the top and left edges and slide with the board, two fingers pan, and a
+ * mini-map shows which part of the board is in view.
+ */
+export function PuzzleGrid({
+  puzzle,
+  // `mode` is part of the public props (Classic's Check key lives in the
+  // toolbar), but nothing on the board itself differs between modes today.
+  mode: _mode,
+  onWin,
+  onProgressChange,
+  width = 0,
+  height = 0,
+  zoomed = false,
+  onZoomAvailableChange,
+  focusRow,
+  testID,
+}: PuzzleGridProps) {
   const target = puzzle.grid;
   const rows = target.length;
   const cols = rows > 0 ? target[0].length : 0;
@@ -43,8 +71,11 @@ export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange, safeArea = 0
   const status = useUiStore((s) => s.status);
   const errors = useUiStore((s) => s.errors);
   const elapsedMs = useUiStore((s) => s.elapsedMs);
+  const strokeCount = useUiStore((s) => s.activeStroke?.count ?? 0);
   const tap = useUiStore((s) => s.tap);
   const init = useUiStore((s) => s.init);
+  const highlightLines = useSettingsStore((s) => s.highlightLines ?? true);
+  const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
 
   useEffect(() => {
     init(target);
@@ -75,35 +106,193 @@ export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange, safeArea = 0
     onProgressChange(targetFilled > 0 ? correct / targetFilled : 0);
   }, [cellState, onProgressChange, target, rows, cols]);
 
-  const handlers = useMemo(
-    () => Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => () => tap(r, c))),
-    [rows, cols, tap],
+  const L: BoardLayout = useMemo(
+    () => computeBoardLayout({ width, height, rowClues, colClues, zoomed }),
+    [width, height, rowClues, colClues, zoomed],
+  );
+  const { cellSize, rowGutter, colGutter, clueFont, clueLine } = L;
+
+  useEffect(() => {
+    onZoomAvailableChange?.(L.zoomAvailable);
+  }, [L.zoomAvailable, onZoomAvailableChange]);
+
+  // Cell viewport: the whole board in fit mode, whatever room is left in zoom.
+  const viewW = L.zoomed ? Math.max(0, Math.min(L.boardWidth, width - rowGutter)) : L.boardWidth;
+  const viewH = L.zoomed ? Math.max(0, Math.min(L.boardHeight, height - colGutter)) : L.boardHeight;
+
+  // --- Pan (zoom mode) ---
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const [pan, setPan] = useState({ x: 0, y: 0 }); // JS mirror, for hit-testing + mini-map
+
+  const setPanTo = useCallback(
+    (x: number, y: number, animate = false) => {
+      const cx = clampPan(x, L.boardWidth, viewW);
+      const cy = clampPan(y, L.boardHeight, viewH);
+      tx.value = animate ? withTiming(cx) : cx;
+      ty.value = animate ? withTiming(cy) : cy;
+      setPan({ x: cx, y: cy });
+    },
+    [L.boardWidth, L.boardHeight, viewW, viewH, tx, ty],
   );
 
-  const { width, height } = useWindowDimensions();
-  const maxRowClue = useMemo(() => rowClues.reduce((m, c) => Math.max(m, c.length), 1), [rowClues]);
-  const maxColClue = useMemo(() => colClues.reduce((m, c) => Math.max(m, c.length), 1), [colClues]);
-  const { cellSize, rowGutter, colGutter, clueFont, clueLine } = computeGridLayout({
-    windowWidth: width,
-    windowHeight: height,
-    rows,
-    cols,
-    maxRowClue,
-    maxColClue,
-    safeArea,
-  });
+  // --- Cursor (crosshair) ---
+  const [cursor, setCursor] = useState<Cell | null>(null);
+  const cursorRef = useRef<Cell | null>(null);
+  cursorRef.current = cursor;
 
-  const clueTextStyle = {
-    fontFamily: typography.fontFamily.ui,
-    fontWeight: typography.weight.semibold,
-    fontVariant: ['tabular-nums'] as ['tabular-nums'],
-    fontSize: clueFont,
-    lineHeight: clueLine,
-    color: colors.ink.primary,
-  } as const;
-  // Solved lines fade back rather than strike through — the open clues stay loud.
-  const clueDoneStyle = { color: colors.paper.shadow };
+  // Entering zoom centres on the last touched cell; leaving it resets the pan.
+  useEffect(() => {
+    if (!L.zoomed) {
+      setPanTo(0, 0);
+      return;
+    }
+    const at = cursorRef.current ?? { r: Math.floor(rows / 2), c: Math.floor(cols / 2) };
+    setPanTo(viewW / 2 - (at.c + 0.5) * cellSize, viewH / 2 - (at.r + 0.5) * cellSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [L.zoomed, cellSize, viewW, viewH]);
 
+  const buzz = useCallback(() => {
+    if (hapticsEnabled) void Haptics.selectionAsync?.().catch?.(() => {});
+  }, [hapticsEnabled]);
+
+  // --- The stroke gesture ---
+  const g = useRef({
+    mode: 'idle' as 'idle' | 'pending' | 'paint' | 'pan',
+    start: null as Cell | null,
+    last: null as Cell | null,
+    axis: null as 'row' | 'col' | null,
+    panFrom: { x: 0, y: 0 },
+    panAt: { x: 0, y: 0 },
+  }).current;
+
+  const beginStroke = useUiStore((s) => s.beginStroke);
+  const extendStroke = useUiStore((s) => s.extendStroke);
+  const endStroke = useUiStore((s) => s.endStroke);
+
+  const hit = useCallback(
+    (x: number, y: number, clamp: boolean): Cell | null => {
+      let lx = x - pan.x;
+      let ly = y - pan.y;
+      if (clamp) {
+        lx = Math.max(0, Math.min(L.boardWidth - 1, lx));
+        ly = Math.max(0, Math.min(L.boardHeight - 1, ly));
+      }
+      return cellAt(lx, ly, cellSize, rows, cols);
+    },
+    [pan.x, pan.y, L.boardWidth, L.boardHeight, cellSize, rows, cols],
+  );
+
+  const paintAt = useCallback(
+    (cell: Cell) => {
+      const before = useUiStore.getState().activeStroke?.count ?? 0;
+      extendStroke(cell.r, cell.c);
+      if ((useUiStore.getState().activeStroke?.count ?? 0) > before) buzz();
+    },
+    [extendStroke, buzz],
+  );
+
+  const commit = useCallback(
+    (cell: Cell) => {
+      g.mode = 'paint';
+      g.start = cell;
+      g.last = cell;
+      g.axis = null;
+      setCursor(cell);
+      const before = useUiStore.getState().history.length;
+      beginStroke(cell.r, cell.c);
+      if (useUiStore.getState().history.length > before) buzz();
+    },
+    [g, beginStroke, buzz],
+  );
+
+  const moveTo = useCallback(
+    (cell: Cell) => {
+      if (!g.start || !g.last) return;
+      if (g.axis === null) g.axis = axisFor(g.start, cell);
+      if (g.axis === null) return;
+      const to = g.axis === 'row' ? { r: g.start.r, c: cell.c } : { r: cell.r, c: g.start.c };
+      if (to.r === g.last.r && to.c === g.last.c) return;
+      for (const step of strokeSteps(g.start, g.last, to, g.axis)) paintAt(step);
+      g.last = to;
+      setCursor(to);
+    },
+    [g, paintAt],
+  );
+
+  const finish = useCallback(() => {
+    g.mode = 'idle';
+    g.start = null;
+    g.last = null;
+    g.axis = null;
+    endStroke();
+  }, [g, endStroke]);
+
+  const gesture = useMemo(
+    () =>
+      Gesture.Manual()
+        .runOnJS(true)
+        .onTouchesDown((e, manager) => {
+          manager.activate();
+          if (e.numberOfTouches >= 2) {
+            if (!L.zoomed) return;
+            // A second finger turns the touch into a pan. A stroke that only
+            // got as far as "pending" never painted anything.
+            if (g.mode === 'paint') endStroke();
+            const a = e.allTouches[0];
+            const b = e.allTouches[1];
+            g.mode = 'pan';
+            g.panAt = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            g.panFrom = { x: pan.x, y: pan.y };
+            return;
+          }
+          const t = e.changedTouches[0];
+          const cell = hit(t.x, t.y, false);
+          if (!cell) return;
+          if (L.zoomed) {
+            // Wait a beat: if a second finger follows, this was a pan.
+            g.mode = 'pending';
+            g.start = cell;
+            setCursor(cell);
+          } else {
+            commit(cell);
+          }
+        })
+        .onTouchesMove((e) => {
+          if (g.mode === 'pan') {
+            if (e.allTouches.length < 2) return;
+            const a = e.allTouches[0];
+            const b = e.allTouches[1];
+            const mx = (a.x + b.x) / 2;
+            const my = (a.y + b.y) / 2;
+            setPanTo(g.panFrom.x + (mx - g.panAt.x), g.panFrom.y + (my - g.panAt.y));
+            return;
+          }
+          const t = e.allTouches[0];
+          if (!t) return;
+          const cell = hit(t.x, t.y, true);
+          if (!cell) return;
+          if (g.mode === 'pending' && g.start) {
+            if (cell.r === g.start.r && cell.c === g.start.c) return;
+            commit(g.start);
+          }
+          if (g.mode === 'paint') moveTo(cell);
+        })
+        .onTouchesUp((e, manager) => {
+          if (g.mode === 'pending' && g.start && e.numberOfTouches === 0) commit(g.start);
+          if (e.numberOfTouches === 0) {
+            finish();
+            manager.end();
+          }
+        })
+        .onTouchesCancelled((_e, manager) => {
+          finish();
+          manager.fail();
+        }),
+    [L.zoomed, g, pan.x, pan.y, hit, commit, moveTo, finish, endStroke, setPanTo],
+  );
+
+  // --- Derived render state ---
   const ready = cellState.length === rows && (rows === 0 || cellState[0]?.length === cols);
   const stateAt = (r: number, c: number): PlayCell => (ready ? cellState[r][c] : 0);
 
@@ -128,104 +317,259 @@ export function PuzzleGrid({ puzzle, mode, onWin, onProgressChange, safeArea = 0
     [ready, cellState, target, cols],
   );
 
+  const showCross = highlightLines && cursor !== null && status === 'playing';
+  const highlightFor = (r: number, c: number): CellHighlight => {
+    if (focusRow === r && stateAt(r, c) === 0) return 'line';
+    if (!showCross || !cursor) return 'none';
+    if (cursor.r === r && cursor.c === c) return 'cursor';
+    return cursor.r === r || cursor.c === c ? 'line' : 'none';
+  };
+
+  const accessibilityTaps = useMemo(
+    () => Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => () => tap(r, c))),
+    [rows, cols, tap],
+  );
+
   const describe = (r: number, c: number): string => {
     const s = stateAt(r, c);
-    const word = s === 1 ? 'filled' : s === 2 ? 'marked' : 'empty';
+    const word = s === 1 ? 'filled' : s === 2 ? 'marked' : s === 3 ? 'empty, mistake' : 'empty';
     return `row ${r + 1}, column ${c + 1}, ${word}`;
   };
 
-  // --- Pinch-to-zoom + two-finger pan (single-finger taps still fill cells) ---
-  const scale = useSharedValue(1);
-  const savedScale = useSharedValue(1);
-  const tx = useSharedValue(0);
-  const ty = useSharedValue(0);
-  const savedTx = useSharedValue(0);
-  const savedTy = useSharedValue(0);
+  const clueText = (active: boolean, done: boolean) => ({
+    fontFamily: typography.fontFamily.ui,
+    fontWeight: typography.weight.bold,
+    fontVariant: ['tabular-nums'] as ['tabular-nums'],
+    fontSize: clueFont,
+    lineHeight: clueLine,
+    color: active ? colors.clue.activeText : done ? colors.clue.done : colors.clue.text,
+  });
 
-  const pinch = Gesture.Pinch()
-    .onUpdate((e) => {
-      scale.value = Math.min(4, Math.max(1, savedScale.value * e.scale));
-    })
-    .onEnd(() => {
-      if (scale.value <= 1.02) {
-        scale.value = withTiming(1);
-        tx.value = withTiming(0);
-        ty.value = withTiming(0);
-        savedScale.value = 1;
-        savedTx.value = 0;
-        savedTy.value = 0;
-      } else {
-        savedScale.value = scale.value;
-      }
-    });
+  const panX = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }] }));
+  const panY = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
+  const panXY = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value }] }));
 
-  const pan = Gesture.Pan()
-    .minPointers(2)
-    .onUpdate((e) => {
-      tx.value = savedTx.value + e.translationX;
-      ty.value = savedTy.value + e.translationY;
-    })
-    .onEnd(() => {
-      savedTx.value = tx.value;
-      savedTy.value = ty.value;
-    });
-
-  const zoomGesture = Gesture.Simultaneous(pinch, pan);
-  const zoomStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
-  }));
+  const bubble =
+    strokeCount > 1 && cursor
+      ? {
+          left: cursor.c * cellSize + cellSize / 2 + pan.x - 18,
+          top: Math.max(0, cursor.r * cellSize + pan.y - 38),
+        }
+      : null;
 
   return (
-    <GestureDetector gesture={zoomGesture}>
-      <Animated.View accessibilityLabel="Puzzle grid" style={[{ alignSelf: 'center' }, zoomStyle]}>
-      {/* Column-clue strip: fixed corner + a pill per column */}
-      <View style={{ flexDirection: 'row', height: colGutter }}>
-        <View style={{ width: rowGutter }} />
-        {Array.from({ length: cols }).map((_, c) => (
-          <View key={`cc-${c}`} style={{ width: cellSize, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 }}>
-            {colClues[c].map((n, i) => (
-              <Text key={i} testID={`colclue-${c}-${i}`} allowFontScaling={false} style={[clueTextStyle, colDone[c] && clueDoneStyle]}>
-                {n}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </View>
-
-      {/* Rows: a row-clue pill + the cells */}
-      {Array.from({ length: rows }).map((_, r) => (
-        <View key={`row-${r}`} style={{ flexDirection: 'row', height: cellSize }}>
-          <View
-            style={{ width: rowGutter, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, paddingRight: 6 }}
-          >
-            {rowClues[r].map((n, i) => (
-              <Text key={i} testID={`rowclue-${r}-${i}`} allowFontScaling={false} style={[clueTextStyle, rowDone[r] && clueDoneStyle]}>
-                {n}
-              </Text>
-            ))}
-          </View>
+    <View
+      testID={testID}
+      accessibilityLabel="Puzzle grid"
+      style={{ width: rowGutter + viewW, height: colGutter + viewH }}
+    >
+      {/* Column clues: pinned to the top, sliding sideways with the board. */}
+      <View style={{ position: 'absolute', left: rowGutter, top: 0, width: viewW, height: colGutter, overflow: 'hidden' }}>
+        <Animated.View style={[{ flexDirection: 'row', width: L.boardWidth, height: colGutter }, panX]}>
           {Array.from({ length: cols }).map((_, c) => {
-            const s = stateAt(r, c);
-            const isWrong = s === 3; // auto-X'd wrong cell — shakes + shows a red ×
+            const active = showCross && cursor?.c === c;
             return (
-              <PuzzleCell
-                key={`cell-${r}-${c}`}
-                testID={`cell-${r}-${c}`}
-                state={s}
-                isWrong={isWrong}
-                size={cellSize}
-                onPress={handlers[r][c]}
-                boldRight={(c + 1) % 5 === 0 && c < cols - 1}
-                boldBottom={(r + 1) % 5 === 0 && r < rows - 1}
-                accessibilityLabel={describe(r, c)}
-              />
+              <View
+                key={`cc-${c}`}
+                testID={`colclue-${c}`}
+                style={{
+                  width: cellSize,
+                  height: colGutter,
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  paddingBottom: 3,
+                  borderTopLeftRadius: radius.sm,
+                  borderTopRightRadius: radius.sm,
+                  backgroundColor: active ? colors.clue.activeBg : 'transparent',
+                }}
+              >
+                {colClues[c].map((n, i) => (
+                  <Text key={i} testID={`colclue-${c}-${i}`} allowFontScaling={false} style={clueText(active, colDone[c])}>
+                    {n}
+                  </Text>
+                ))}
+              </View>
             );
           })}
+        </Animated.View>
+      </View>
+
+      {/* Row clues: pinned to the left, sliding vertically with the board. */}
+      <View style={{ position: 'absolute', left: 0, top: colGutter, width: rowGutter, height: viewH, overflow: 'hidden' }}>
+        <Animated.View style={[{ width: rowGutter, height: L.boardHeight }, panY]}>
+          {Array.from({ length: rows }).map((_, r) => {
+            const focused = focusRow === r;
+            const active = !focused && showCross && cursor?.r === r;
+            return (
+              <View
+                key={`rc-${r}`}
+                testID={`rowclue-${r}`}
+                style={{
+                  height: cellSize,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 4,
+                  paddingRight: 6,
+                  borderTopLeftRadius: radius.sm,
+                  borderBottomLeftRadius: radius.sm,
+                  backgroundColor: active ? colors.clue.activeBg : focused ? colors.clue.focusBg : 'transparent',
+                }}
+              >
+                {rowClues[r].map((n, i) => (
+                  <Text
+                    key={i}
+                    testID={`rowclue-${r}-${i}`}
+                    allowFontScaling={false}
+                    style={[clueText(active, rowDone[r]), focused ? { color: colors.accent.stampRed } : null]}
+                  >
+                    {n}
+                  </Text>
+                ))}
+              </View>
+            );
+          })}
+        </Animated.View>
+      </View>
+
+      {/* Cells: one gesture for the whole area. */}
+      <GestureDetector gesture={gesture}>
+        <View
+          collapsable={false}
+          style={{ position: 'absolute', left: rowGutter, top: colGutter, width: viewW, height: viewH, overflow: 'hidden' }}
+        >
+          <Animated.View style={[{ width: L.boardWidth, height: L.boardHeight }, panXY]}>
+            {Array.from({ length: rows }).map((_, r) => (
+              <View key={`row-${r}`} style={{ flexDirection: 'row', height: cellSize }}>
+                {Array.from({ length: cols }).map((_, c) => {
+                  const s = stateAt(r, c);
+                  return (
+                    <PuzzleCell
+                      key={`cell-${r}-${c}`}
+                      testID={`cell-${r}-${c}`}
+                      state={s}
+                      isWrong={s === 3}
+                      size={cellSize}
+                      onPress={accessibilityTaps[r][c]}
+                      boldRight={(c + 1) % 5 === 0 || c === cols - 1}
+                      boldBottom={(r + 1) % 5 === 0 || r === rows - 1}
+                      edgeTop={r === 0}
+                      edgeLeft={c === 0}
+                      highlight={highlightFor(r, c)}
+                      accessibilityLabel={describe(r, c)}
+                    />
+                  );
+                })}
+              </View>
+            ))}
+          </Animated.View>
+
+          {bubble ? (
+            <View
+              testID="stroke-count"
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                left: Math.max(0, Math.min(viewW - 36, bubble.left)),
+                top: bubble.top,
+                minWidth: 36,
+                height: 30,
+                paddingHorizontal: 8,
+                borderRadius: 15,
+                backgroundColor: colors.ink.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text
+                allowFontScaling={false}
+                style={{ color: colors.clue.activeText, fontFamily: typography.fontFamily.ui, fontWeight: typography.weight.bold, fontSize: 15, fontVariant: ['tabular-nums'] }}
+              >
+                {strokeCount}
+              </Text>
+            </View>
+          ) : null}
+
+          {L.zoomed ? (
+            <MiniMap
+              cellState={ready ? cellState : null}
+              rows={rows}
+              cols={cols}
+              view={{
+                x: -pan.x / L.boardWidth,
+                y: -pan.y / L.boardHeight,
+                w: Math.min(1, viewW / L.boardWidth),
+                h: Math.min(1, viewH / L.boardHeight),
+              }}
+            />
+          ) : null}
         </View>
-      ))}
-      </Animated.View>
-    </GestureDetector>
+      </GestureDetector>
+    </View>
   );
 }
+
+const MINI = 64;
+
+/** Board overview for zoom mode: filled cells in ink, the visible part ringed. */
+const MiniMap = React.memo(function MiniMap({
+  cellState,
+  rows,
+  cols,
+  view,
+}: {
+  cellState: PlayCell[][] | null;
+  rows: number;
+  cols: number;
+  view: { x: number; y: number; w: number; h: number };
+}) {
+  const inner = MINI - 12;
+  const unit = inner / Math.max(rows, cols);
+  return (
+    <View
+      testID="board-minimap"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        position: 'absolute',
+        right: 8,
+        bottom: 8,
+        width: MINI,
+        height: MINI,
+        padding: 6,
+        borderRadius: radius.sm + 2,
+        backgroundColor: colors.surface.minimap,
+        borderWidth: 1,
+        borderColor: colors.surface.hairline,
+      }}
+    >
+      <View style={{ width: cols * unit, height: rows * unit, backgroundColor: colors.surface.sunken }}>
+        {cellState?.map((row, r) =>
+          row.map((v, c) =>
+            v === 1 ? (
+              <View
+                key={`${r}-${c}`}
+                style={{ position: 'absolute', left: c * unit, top: r * unit, width: unit, height: unit, backgroundColor: colors.ink.primary }}
+              />
+            ) : null,
+          ),
+        )}
+        <View
+          style={{
+            position: 'absolute',
+            left: view.x * cols * unit,
+            top: view.y * rows * unit,
+            width: view.w * cols * unit,
+            height: view.h * rows * unit,
+            borderWidth: 1.5,
+            borderColor: colors.accent.stampRed,
+            borderRadius: 2,
+          }}
+        />
+      </View>
+    </View>
+  );
+});
 
 export default PuzzleGrid;

@@ -10,6 +10,12 @@ export interface ProgressStateV1 {
   solved: Record<string, SolvedEntry>; // key = puzzle id
   onboardingCompleted: boolean;
   firstLaunchAt: number;
+  /**
+   * Which version of the first-launch intro the player has seen. Absent in
+   * saves from before the Dec 2026 intro, so those players see the new intro
+   * once too. Compare against INTRO_VERSION, never against `true`.
+   */
+  introVersion?: number;
 }
 
 export interface SettingsStateV1 {
@@ -19,6 +25,8 @@ export interface SettingsStateV1 {
   reduceMotion: boolean;
   ambientAudioVolume: number; // 0..1
   effectsAudioVolume: number; // 0..1
+  /** Shade the row and column under the player's finger. Absent = on. */
+  highlightLines?: boolean;
 }
 
 export interface PurchaseHistoryEntry {

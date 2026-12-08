@@ -1,150 +1,175 @@
-import { layout, typography } from '@/theme';
+import { layout } from '@/theme';
 
 /**
- * Layout for the play grid, sized so the WHOLE puzzle (clue gutters + every cell) fits on
- * screen without scrolling — the nonogram.com approach: small cells, but the full board is
- * always visible. The clue gutters grow with the longest clue so dense Expert boards still
- * fit, and cells shrink to fill whatever space is left.
+ * Board layout (Overhaul 2, Dec 2026).
+ *
+ * The old version guessed the board's room from the window size minus a
+ * hand-summed budget of every other row on the screen, and broke whenever a
+ * row changed. Now the play screen measures the space the board actually has
+ * (`onLayout`) and passes it in, so the maths below only has to split that
+ * box between the clue gutters and the cells.
+ *
+ * Two modes:
+ *  - fit: the whole board is visible. Cells shrink to whatever fits.
+ *  - zoom: offered only when fit cells would be smaller than
+ *    `ZOOM_THRESHOLD`. Cells become `ZOOM_CELL`, the board pans under pinned
+ *    clue strips, and the player moves around with two fingers.
  */
-export interface GridLayout {
+
+/** Below this fit size (pt) a cell is hard to hit reliably, so zoom is offered. */
+export const ZOOM_THRESHOLD = 24;
+/** Cell size (pt) in zoom mode: comfortably above Apple's ~28pt minimum for dense grids. */
+export const ZOOM_CELL = 30;
+/** Largest cell, so a 5x5 does not turn into five dinner plates. */
+export const CELL_MAX = 48;
+/** Smallest cell the fit maths will return. */
+export const CELL_MIN = layout.gridCellMin;
+
+export interface ClueMetrics {
+  clueFont: number;
+  clueLine: number;
+}
+
+export interface BoardLayout extends ClueMetrics {
   cellSize: number;
   /** Width of the left row-clue gutter. */
   rowGutter: number;
   /** Height of the top column-clue gutter. */
   colGutter: number;
-  /** Clue number font size (scaled down with the cell so digits fit the pills). */
-  clueFont: number;
-  clueLine: number;
+  /** Cells only (no gutters). */
+  boardWidth: number;
+  boardHeight: number;
+  /** The fit-mode cell size, whichever mode is active. */
+  fitCellSize: number;
+  /** Fit cells are below ZOOM_THRESHOLD, so the zoom control should show. */
+  zoomAvailable: boolean;
+  zoomed: boolean;
+}
+
+/** Clue type scales with the cell so digits stay legible but never crowd. */
+export function clueMetricsFor(cellSize: number): ClueMetrics {
+  const clueFont = Math.max(9, Math.min(15, Math.round(cellSize * 0.62)));
+  return { clueFont, clueLine: clueFont + 3 };
+}
+
+/** Approximate advance width of one tabular digit, as a fraction of font size. */
+const DIGIT_EM = 0.62;
+const ROW_CLUE_GAP = 4;
+const ROW_GUTTER_PAD = 10;
+const COL_GUTTER_PAD = 6;
+
+const digits = (n: number) => String(n).length;
+
+/** Widest row-clue run, measured in digits and gaps rather than clue count. */
+export function rowGutterFor(rowClues: number[][], clueFont: number): number {
+  let widest = 0;
+  for (const clue of rowClues) {
+    const ds = clue.reduce((sum, n) => sum + digits(n), 0);
+    const w = ds * clueFont * DIGIT_EM + Math.max(0, clue.length - 1) * ROW_CLUE_GAP;
+    if (w > widest) widest = w;
+  }
+  return Math.ceil(Math.max(clueFont * 1.6, widest + ROW_GUTTER_PAD));
+}
+
+export function colGutterFor(colClues: number[][], clueLine: number): number {
+  const most = colClues.reduce((m, c) => Math.max(m, c.length), 1);
+  return Math.ceil(most * clueLine + COL_GUTTER_PAD);
+}
+
+export function computeBoardLayout(p: {
+  /** The box the board may use, gutters included. */
+  width: number;
+  height: number;
+  rowClues: number[][];
+  colClues: number[][];
+  zoomed?: boolean;
+}): BoardLayout {
+  const rows = p.rowClues.length;
+  const cols = p.colClues.length;
+
+  const gutters = (cell: number) => {
+    const m = clueMetricsFor(cell);
+    return { ...m, rowGutter: rowGutterFor(p.rowClues, m.clueFont), colGutter: colGutterFor(p.colClues, m.clueLine) };
+  };
+
+  // Gutters depend on the clue font, which depends on the cell, which depends
+  // on the gutters. Three rounds settle it (the font only moves in 1pt steps).
+  let fit = CELL_MAX;
+  for (let i = 0; i < 3; i += 1) {
+    const g = gutters(fit);
+    const byW = cols > 0 ? (p.width - g.rowGutter) / cols : CELL_MAX;
+    const byH = rows > 0 ? (p.height - g.colGutter) / rows : CELL_MAX;
+    fit = Math.max(CELL_MIN, Math.min(CELL_MAX, Math.floor(Math.min(byW, byH))));
+  }
+
+  // Unmeasured (first render): never offer zoom off a placeholder size.
+  const zoomAvailable = p.width > 0 && p.height > 0 && fit < ZOOM_THRESHOLD;
+  const zoomed = zoomAvailable && p.zoomed === true;
+  const cellSize = zoomed ? ZOOM_CELL : fit;
+  const g = gutters(cellSize);
+
+  return {
+    cellSize,
+    rowGutter: g.rowGutter,
+    colGutter: g.colGutter,
+    clueFont: g.clueFont,
+    clueLine: g.clueLine,
+    boardWidth: cols * cellSize,
+    boardHeight: rows * cellSize,
+    fitCellSize: fit,
+    zoomAvailable,
+    zoomed,
+  };
+}
+
+/** Which cell a point (relative to the cell area's top-left) is over, or null. */
+export function cellAt(
+  x: number,
+  y: number,
+  cellSize: number,
+  rows: number,
+  cols: number,
+): { r: number; c: number } | null {
+  if (cellSize <= 0) return null;
+  const c = Math.floor(x / cellSize);
+  const r = Math.floor(y / cellSize);
+  if (r < 0 || c < 0 || r >= rows || c >= cols) return null;
+  return { r, c };
 }
 
 /**
- * Height reserved from the window for everything that is not the board, built from the
- * real Case File chrome parts: change `PARTS.tray` and `CHROME.total` (derived from
- * `PARTS`, not re-typed) moves with it — no silent 300px guess to drift out of sync.
- *
- * This does NOT include safe-area insets — see `computeGridLayout`'s `safeArea` param.
+ * The cells a locked drag should paint when the finger moves from `last` to
+ * `to`. A stroke locks to the row or column it first moves along, and fast
+ * swipes that skip cells between two touch samples still paint every cell in
+ * between. Returns [] while the finger is still on the start cell.
  */
-/*
- * Re-measured in Task 11 against the assembled screen (web build, 375x812,
- * both display faces loaded, `getBoundingClientRect` on each part). Task 9
- * sourced these from the atoms in isolation plus the mockup, and four of the
- * five came out high — 292 reserved against 232 actually used, i.e. 60pt of
- * board thrown away on the one screen whose brief is "the grid itself needs
- * to be large and the focus as much as possible".
- *
- * Every value below is its measured height at default Dynamic Type plus the
- * room its own text needs at `typography.maxChromeScale`, the cap each
- * scaling `Text` inside these parts carries. That cap is what makes these
- * numbers safe: `computeGridLayout` consumes the budget *exactly* on a
- * height-bound board (an SE at 375x667 with an 18x11 board lands on 666 of
- * 667 available points), so a part that can outgrow its reservation has
- * nowhere to grow into, and because the tray paints after the board the
- * overflow hides the bottom row of cells rather than clipping visibly.
- * `CHROME_TEXT` below carries the measured line boxes, and
- * gridSizing.test.ts asserts each part against them at the cap — these are
- * regressions a test can see now, not hand measurements in a comment.
- */
+export function strokeSteps(
+  start: { r: number; c: number },
+  last: { r: number; c: number },
+  to: { r: number; c: number },
+  axis: 'row' | 'col',
+): { r: number; c: number }[] {
+  const out: { r: number; c: number }[] = [];
+  if (axis === 'row') {
+    const step = to.c > last.c ? 1 : -1;
+    for (let c = last.c + step; step > 0 ? c <= to.c : c >= to.c; c += step) out.push({ r: start.r, c });
+  } else {
+    const step = to.r > last.r ? 1 : -1;
+    for (let r = last.r + step; step > 0 ? r <= to.r : r >= to.r; r += step) out.push({ r, c: start.c });
+  }
+  return out;
+}
 
-/**
- * Measured line boxes (px) for the `Text` nodes inside the fixed-height
- * chrome, at default Dynamic Type. Both display faces resolve their natural
- * line box tightly — Special Elite to 1.00em, Courier Prime to 1.13em —
- * measured in the web build with both faces confirmed loaded. Multiply by
- * `typography.maxChromeScale` for the worst case these parts must hold.
- */
-export const CHROME_TEXT = {
-  /** Region pill text — system face at typography.size.xs (one line; the
-   *  name and the "028 / 060" position share it). Line box ~1.2em. */
-  tabName: 15,
-  /** Tool segment caption ("Fill") — system face at 15pt. Line box ~1.2em. */
-  toolCaption: 18,
-  /** Header title — pinned lineHeight, so this is exact, not measured. */
-  headerTitle: typography.size.lg * typography.lineHeight.tight,
-  /** Header subtitle — pinned lineHeight. */
-  headerSubtitle: typography.size.xs * typography.lineHeight.normal,
-} as const;
+/** Decide a stroke's axis from its first move off the start cell. */
+export function axisFor(start: { r: number; c: number }, to: { r: number; c: number }): 'row' | 'col' | null {
+  const dr = Math.abs(to.r - start.r);
+  const dc = Math.abs(to.c - start.c);
+  if (dr === 0 && dc === 0) return null;
+  return dc >= dr ? 'row' : 'col';
+}
 
-/**
- * `padding`, split so the part of it that is *not* inter-row gaps can be
- * asserted on its own. `cardBleed` exists because the board card is not a
- * plain box: it is tilted, and the stamp hangs off its bottom-right corner.
- * Both stick out past the height `computeGridLayout` reserves for the board,
- * and the stamp is `position: absolute`, so nothing in the layout pass can
- * see it — an under-reserved bleed puts it under the tray silently.
- */
-export const CHROME_PADDING = {
-  /** 4 screen top + 4 + 4 + 4 between tab/header/status/board + 16 the board
-   *  sheet's own padding + 8 board-to-tray + 4 screen bottom. Measured 44. */
-  gaps: 44,
-  /** The card's -0.4deg tilt plus the stamp's overhang past the corner.
-   *  Measured 15.6 together; 18 is the conservative bound the test uses,
-   *  which treats the tilt and the overhang as fully additive. */
-  cardBleed: 18,
-} as const;
-
-const PARTS = {
-  // Region pill (Modern Case File): 12 vertical padding + 2 hairline + one
-  // 15px line at default type = 29; at the chrome cap the line is 18, so 32.
-  tab: 32,
-  // Header row: measured 44, set by the back IconButton's fixed
-  // layout.touchTarget floor — at default type the title/subtitle column
-  // beside it is 41 (23 pinned + 18 pinned), under the floor. It takes the
-  // row over at ~1.08x and needs 49.2 at the chrome cap, which is what this
-  // reserves rather than the 44 the row measures today.
-  header: 50,
-  // The typed LIVES / ELAPSED line: measured 24.9 at default type = 18.9
-  // (the heart/timer line, pinned 14pt * lineHeight.snug 1.35) + 4 vertical
-  // padding (2 * spacing.xxs) + 2 hairline border (2 * border.hairline).
-  // Task 15 moved every Text in this row off allowFontScaling={false} onto
-  // the same typography.maxChromeScale cap every other CHROME part already
-  // carries — lives remaining and elapsed time are live state a player reads
-  // constantly, so freezing them at 14pt was a real accessibility cost the
-  // other parts didn't pay. At the cap the line is 18.9 * 1.2 = 22.68, so the
-  // part needs 22.68 + 6 = 28.68; 32 is what this reserves.
-  status: 32,
-  // Tool bar (Modern Case File): one row of 52pt keys — the Fill/Mark
-  // segment carries its caption inside the key, so nothing stacks under it.
-  // The segment caption at the chrome cap (18 * 1.2 = 21.6) sits well inside
-  // the 44pt inner segment. 4pt of slack over the 52pt key.
-  tray: 56,
-  padding: CHROME_PADDING.gaps + CHROME_PADDING.cardBleed,
-};
-
-export const CHROME = {
-  ...PARTS,
-  total: PARTS.tab + PARTS.header + PARTS.status + PARTS.tray + PARTS.padding,
-} as const;
-
-/** Reserved px per clue number: width in the row gutter, height in the column gutter. */
-const CLUE_UNIT = 13;
-
-export function computeGridLayout(p: {
-  windowWidth: number;
-  windowHeight: number;
-  rows: number;
-  cols: number;
-  /** Most clue numbers in any single row / column (from deriveClues). */
-  maxRowClue: number;
-  maxColClue: number;
-  /**
-   * Device safe-area insets to reserve on top of `CHROME.total`, typically
-   * `insets.top + insets.bottom` from `useSafeAreaInsets()`. `useWindowDimensions()`
-   * reports the FULL screen height on iOS — notch and home-indicator included — so
-   * any caller that renders inside the safe area (every real screen) MUST pass this
-   * or the board overflows under the notch/home indicator on every notched iPhone
-   * (81–93px, dwarfing every other named chrome part). Defaults to 0 only so
-   * existing callers not yet wired to safe-area insets keep compiling.
-   */
-  safeArea?: number;
-}): GridLayout {
-  const safeArea = p.safeArea ?? 0;
-  const rowGutter = Math.max(30, p.maxRowClue * CLUE_UNIT + 10);
-  const colGutter = Math.max(30, p.maxColClue * CLUE_UNIT + 8);
-  const availW = p.windowWidth - layout.screenPadding * 2 - rowGutter;
-  const availH = p.windowHeight - CHROME.total - safeArea - colGutter;
-  const byW = p.cols > 0 ? availW / p.cols : layout.gridCellMax;
-  const byH = p.rows > 0 ? availH / p.rows : layout.gridCellMax;
-  const cellSize = Math.max(layout.gridCellMin, Math.min(layout.gridCellMax, Math.floor(Math.min(byW, byH))));
-  const clueFont = Math.max(8, Math.min(13, Math.round(cellSize * 0.82)));
-  return { cellSize, rowGutter, colGutter, clueFont, clueLine: clueFont + 2 };
+/** Keep a zoomed board inside its viewport. */
+export function clampPan(offset: number, content: number, viewport: number): number {
+  const min = Math.min(0, viewport - content);
+  return Math.max(min, Math.min(0, offset));
 }

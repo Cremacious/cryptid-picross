@@ -1,12 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import Home from '@/app/index';
-import { useProgressStore } from '@/state';
+import { useProgressStore, INTRO_VERSION } from '@/state';
 
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 
 describe('Home main menu', () => {
   beforeEach(() => {
-    useProgressStore.getState().hydrate({ solved: {}, onboardingCompleted: true, firstLaunchAt: 0 });
+    useProgressStore.getState().hydrate({ solved: {}, onboardingCompleted: true, firstLaunchAt: 0, introVersion: INTRO_VERSION });
   });
 
   it('renders the main menu with Begin + Settings, no Continue without history', () => {

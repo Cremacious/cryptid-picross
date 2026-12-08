@@ -8,7 +8,7 @@ export function createDefaultSaveState(now: number = Date.now()): SaveStateV1 {
   return {
     version: 1,
     savedAt: now,
-    progress: { solved: {}, onboardingCompleted: false, firstLaunchAt: now },
+    progress: { solved: {}, onboardingCompleted: false, firstLaunchAt: now, introVersion: 0 },
     settings: {
       mode: 'cozy',
       soundEnabled: true,
@@ -16,6 +16,7 @@ export function createDefaultSaveState(now: number = Date.now()): SaveStateV1 {
       reduceMotion: false,
       ambientAudioVolume: 1,
       effectsAudioVolume: 1,
+      highlightLines: true,
     },
     purchases: { ownedRegions: [], ownedPacks: [], lastRestoredAt: null, purchaseHistory: [] },
   };

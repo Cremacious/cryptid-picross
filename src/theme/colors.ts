@@ -79,6 +79,19 @@ const cell = {
   marked: '#F4EEE1', // surface.ground — a marked cell recedes slightly
   markGlyph: accent.stampRed,
   wrong: accent.stampRed,
+  rule: '#9C8A68', // the every-fifth-line rule and the board's outer edge
+  crosshair: '#F8EBE3', // row + column under the finger (Overhaul 2)
+  cursor: accent.stampRed, // ring on the touched cell
+  cursorOnFilled: '#E8A38F', // the same ring where it sits on ink
+} as const;
+
+/** Clue chips (Overhaul 2). */
+const clue = {
+  text: ink.primary,
+  done: '#C3B391', // a finished line's clue fades back
+  activeBg: accent.stampRed, // the clue for the line under the finger
+  activeText: '#FFFBF2',
+  focusBg: '#F6E3DA', // a clue the tutorial / intro is pointing at
 } as const;
 
 /** Warm shadow — never a cold gray drop-shadow. Big part of the "cozy but polished" feel. */
@@ -105,6 +118,8 @@ const surface = {
   track: '#ECE3CF', // progress-bar tracks
   hairline: 'rgba(43,36,27,0.10)', // 1px card / control borders
   scrim: 'rgba(43,36,27,0.6)', // modal backdrop
+  minimap: 'rgba(255,251,242,0.94)', // zoomed board's overview card
+  dot: '#DCCFB4', // inactive page dots
   night: '#211B14', // the reveal screen's dark ground
   nightCard: 'rgba(244,238,225,0.06)', // cards on the night ground
   nightHairline: 'rgba(244,238,225,0.14)',
@@ -113,6 +128,7 @@ const surface = {
 } as const;
 
 export const colors = {
+  clue,
   paper,
   ink,
   accent,
