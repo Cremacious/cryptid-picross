@@ -1,12 +1,12 @@
 import { layout } from '@/theme';
-import { computeGridLayout } from '@/components/organisms/gridSizing';
+import { computeBoardLayout, CELL_MIN } from '@/components/organisms/gridSizing';
 
 describe('layout tokens describe what the app actually does', () => {
   it('has one definition of the minimum cell size', () => {
-    const l = computeGridLayout({
-      windowWidth: 320, windowHeight: 568, rows: 25, cols: 25, maxRowClue: 8, maxColClue: 8,
-    });
+    const clues = Array.from({ length: 25 }, () => [1, 1, 1, 1, 1, 1, 1, 1]);
+    const l = computeBoardLayout({ width: 304, height: 380, rowClues: clues, colClues: clues });
     expect(l.cellSize).toBeGreaterThanOrEqual(layout.gridCellMin);
+    expect(CELL_MIN).toBe(layout.gridCellMin);
     expect(layout.gridCellMin).toBe(9);
   });
 

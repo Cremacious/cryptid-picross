@@ -14,3 +14,4 @@ export { OnboardingScreen, default as OnboardingScreenDefault } from './Onboardi
 export type { OnboardingScreenProps } from './OnboardingScreen';
 export { MainMenuScreen, default as MainMenuScreenDefault } from './MainMenuScreen';
 export type { MainMenuScreenProps } from './MainMenuScreen';
+export { TutorialScreen } from './TutorialScreen';

@@ -3,57 +3,56 @@ import { OnboardingScreen } from '@/components/screens';
 
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 
-describe('OnboardingScreen', () => {
-  it('starts on the rules explainer with all step dots and a Skip control', () => {
-    render(<OnboardingScreen onComplete={() => {}} testID="ob" />);
-    expect(screen.getByText(/What is a nonogram/i)).toBeTruthy();
-    expect(screen.getByTestId('ob-dot-0')).toBeTruthy();
-    expect(screen.getByTestId('ob-dot-5')).toBeTruthy();
-    expect(screen.getByTestId('ob-skip')).toBeTruthy();
+const setup = (over: Partial<React.ComponentProps<typeof OnboardingScreen>> = {}) => {
+  const props = { onStartTutorial: jest.fn(), onSkip: jest.fn(), ...over };
+  render(<OnboardingScreen {...props} />);
+  return props;
+};
+
+describe('OnboardingScreen (first-launch intro)', () => {
+  it('starts on page one of three', () => {
+    setup();
+    expect(screen.getByText(/Every sighting/)).toBeTruthy();
+    expect(screen.getByLabelText('Page 1 of 3')).toBeTruthy();
   });
 
-  it('Skip completes onboarding immediately from the first step', () => {
-    const onComplete = jest.fn();
-    render(<OnboardingScreen onComplete={onComplete} testID="ob" />);
-    fireEvent.press(screen.getByTestId('ob-skip'));
-    expect(onComplete).toHaveBeenCalledTimes(1);
+  it('walks forward with Continue, and back with the back control', () => {
+    setup();
+    fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.getByLabelText('Page 2 of 3')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('onboarding-back'));
+    expect(screen.getByLabelText('Page 1 of 3')).toBeTruthy();
   });
 
-  it('shows the annotated clue example on the reading-the-clues step', () => {
-    render(<OnboardingScreen onComplete={() => {}} testID="ob" />);
-    fireEvent.press(screen.getByTestId('ob-next')); // -> reading the clues
-    expect(screen.getByText(/Reading the clues/i)).toBeTruthy();
-    expect(screen.getByTestId('ob-example')).toBeTruthy();
-    // the "3 1" example row renders 5 example cells
-    expect(screen.getByTestId('ob-example-0')).toBeTruthy();
-    expect(screen.getByTestId('ob-example-4')).toBeTruthy();
+  it('Skip jumps to the tutorial-or-play choice instead of leaving', () => {
+    const p = setup();
+    fireEvent.press(screen.getByTestId('onboarding-skip'));
+    expect(screen.getByLabelText('Page 3 of 3')).toBeTruthy();
+    expect(p.onSkip).not.toHaveBeenCalled();
   });
 
-  it('advances explainers freely, then gates fill, then mark, then completes', () => {
-    const onComplete = jest.fn();
-    render(<OnboardingScreen onComplete={onComplete} testID="ob" />);
-    fireEvent.press(screen.getByTestId('ob-next')); // -> reading the clues
-    fireEvent.press(screen.getByTestId('ob-next')); // -> marking empties
-    fireEvent.press(screen.getByTestId('ob-next')); // -> Try it (fill)
-    expect(screen.getByText(/Try it/i)).toBeTruthy();
+  it('offers the tutorial', () => {
+    const p = setup();
+    fireEvent.press(screen.getByTestId('onboarding-tutorial'));
+    expect(p.onStartTutorial).toHaveBeenCalledTimes(1);
+  });
 
-    // gated until 3 fills
-    fireEvent.press(screen.getByTestId('ob-next'));
-    expect(screen.getByText(/Try it/i)).toBeTruthy();
-    fireEvent.press(screen.getByTestId('ob-cell-0-0'));
-    fireEvent.press(screen.getByTestId('ob-cell-0-1'));
-    fireEvent.press(screen.getByTestId('ob-cell-0-2'));
-    fireEvent.press(screen.getByTestId('ob-next')); // -> Mark
-    expect(screen.getByText(/Mark what is empty/i)).toBeTruthy();
+  it('lets players who know the game go straight in', () => {
+    const p = setup();
+    fireEvent.press(screen.getByTestId('onboarding-play'));
+    expect(p.onSkip).toHaveBeenCalledTimes(1);
+  });
 
-    // gated until 1 mark
-    fireEvent.press(screen.getByTestId('ob-next'));
-    expect(screen.getByText(/Mark what is empty/i)).toBeTruthy();
-    fireEvent.press(screen.getByTestId('ob-cell-4-4'));
-    fireEvent.press(screen.getByTestId('ob-next')); // -> The trail begins
-    expect(screen.getByText(/The trail begins/i)).toBeTruthy();
+  it('shows Close instead of Skip when replayed from Settings', () => {
+    const onClose = jest.fn();
+    setup({ onClose });
+    expect(screen.getByText('Close')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('onboarding-skip'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
-    fireEvent.press(screen.getByTestId('ob-next')); // Start investigating
-    expect(onComplete).toHaveBeenCalledTimes(1);
+  it('explains clues with a worked example', () => {
+    setup();
+    expect(screen.getByTestId('onboarding-example')).toBeTruthy();
   });
 });

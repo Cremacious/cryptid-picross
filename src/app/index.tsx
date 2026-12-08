@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useRouter, Redirect } from 'expo-router';
-import { useProgressStore } from '@/state';
+import { useProgressStore, INTRO_VERSION } from '@/state';
 import { getPuzzleById, sampleRegions } from '@/content/sampleRegions';
 import { MainMenuScreen } from '@/components/screens';
 
@@ -12,7 +12,9 @@ const TOTAL_PUZZLE_COUNT = sampleRegions.reduce((sum, region) => sum + region.to
 
 export default function Home() {
   const router = useRouter();
-  const onboardingCompleted = useProgressStore((s) => s.onboardingCompleted);
+  // `introVersion`, not `onboardingCompleted`: players from before the new
+  // intro have the old flag set and should still see the new intro once.
+  const introSeen = useProgressStore((s) => (s.introVersion ?? 0) >= INTRO_VERSION);
   const solved = useProgressStore((s) => s.solved);
   const solvedCount = Object.keys(solved).length;
 
@@ -28,7 +30,7 @@ export default function Home() {
     return best;
   }, [solved]);
 
-  if (!onboardingCompleted) {
+  if (!introSeen) {
     return <Redirect href="/onboarding" />;
   }
 

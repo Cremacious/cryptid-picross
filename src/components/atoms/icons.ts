@@ -5,7 +5,8 @@ export type IconName =
   | 'undo' | 'redo' | 'hint' | 'pause'
   | 'fill' | 'mark' | 'check'
   | 'pin' | 'book' | 'polaroid' | 'lantern'
-  | 'lock' | 'unlock' | 'star';
+  | 'lock' | 'unlock' | 'star'
+  | 'zoomIn' | 'zoomOut' | 'more' | 'play' | 'forward';
 
 // PLACEHOLDER glyphs from Feather until paper-drawn illustration assets exist.
 // The IconName vocabulary is the stable contract; swap the glyph source later.
@@ -28,4 +29,9 @@ export const ICON_GLYPH: Record<IconName, keyof typeof Feather.glyphMap> = {
   lock: 'lock',
   unlock: 'unlock',
   star: 'star',
+  zoomIn: 'zoom-in',
+  zoomOut: 'zoom-out',
+  more: 'more-horizontal',
+  play: 'play',
+  forward: 'chevron-right',
 };

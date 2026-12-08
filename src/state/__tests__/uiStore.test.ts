@@ -114,3 +114,92 @@ describe('uiStore', () => {
     expect(useUiStore.getState().errors).toBe(0);
   });
 });
+
+describe('uiStore drag strokes', () => {
+  const ROW: Grid = [
+    [1, 1, 1, 0, 1],
+    [0, 0, 0, 0, 0],
+  ];
+  beforeEach(() => useUiStore.getState().init(ROW));
+
+  it('fills every cell a stroke crosses', () => {
+    const s = useUiStore.getState();
+    s.beginStroke(0, 0);
+    s.extendStroke(0, 1);
+    s.extendStroke(0, 2);
+    s.endStroke();
+    expect(useUiStore.getState().cellState[0].slice(0, 3)).toEqual([1, 1, 1]);
+  });
+
+  it('keeps the first cell\'s action for the whole stroke (no toggling back)', () => {
+    const s = useUiStore.getState();
+    s.tap(0, 1); // already filled
+    s.beginStroke(0, 0); // empty -> stroke is a fill
+    s.extendStroke(0, 1); // filled: a fill stroke leaves it alone
+    s.extendStroke(0, 2);
+    s.endStroke();
+    expect(useUiStore.getState().cellState[0].slice(0, 3)).toEqual([1, 1, 1]);
+  });
+
+  it('a stroke starting on a filled cell clears filled cells only', () => {
+    const s = useUiStore.getState();
+    s.tap(0, 0);
+    s.tap(0, 1);
+    s.setTool('mark');
+    s.tap(0, 2); // marked
+    s.setTool('fill');
+    s.beginStroke(0, 0);
+    s.extendStroke(0, 1);
+    s.extendStroke(0, 2);
+    s.endStroke();
+    expect(useUiStore.getState().cellState[0].slice(0, 3)).toEqual([0, 0, 2]);
+  });
+
+  it('marks only empty cells in Mark mode', () => {
+    const s = useUiStore.getState();
+    s.tap(1, 1, 'fill'); // wrong fill -> locked 3
+    s.setTool('mark');
+    s.beginStroke(1, 0);
+    for (let c = 1; c < 5; c += 1) s.extendStroke(1, c);
+    s.endStroke();
+    expect(useUiStore.getState().cellState[1]).toEqual([2, 3, 2, 2, 2]);
+  });
+
+  it('stops a fill stroke at the first wrong cell, costing one life', () => {
+    const s = useUiStore.getState();
+    s.beginStroke(0, 2);
+    s.extendStroke(0, 3); // wrong
+    s.extendStroke(0, 4); // ignored: the stroke stopped
+    s.endStroke();
+    expect(useUiStore.getState().cellState[0].slice(2)).toEqual([1, 3, 0]);
+    expect(useUiStore.getState().errors).toBe(1);
+  });
+
+  it('undoes a whole stroke at once', () => {
+    const s = useUiStore.getState();
+    s.tap(0, 4);
+    s.beginStroke(0, 0);
+    s.extendStroke(0, 1);
+    s.extendStroke(0, 2);
+    s.endStroke();
+    useUiStore.getState().undo();
+    expect(useUiStore.getState().cellState[0]).toEqual([0, 0, 0, 0, 1]);
+    useUiStore.getState().undo();
+    expect(useUiStore.getState().cellState[0]).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('counts the cells a stroke painted, for the drag bubble', () => {
+    const s = useUiStore.getState();
+    s.beginStroke(0, 0);
+    s.extendStroke(0, 1);
+    expect(useUiStore.getState().activeStroke?.count).toBe(2);
+    s.endStroke();
+    expect(useUiStore.getState().activeStroke).toBeNull();
+  });
+
+  it('ignores extendStroke with no stroke in progress', () => {
+    useUiStore.getState().extendStroke(0, 0);
+    expect(useUiStore.getState().cellState[0][0]).toBe(0);
+  });
+});
+

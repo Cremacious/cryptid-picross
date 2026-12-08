@@ -20,8 +20,14 @@ export function collectSaveState(): SaveStateV1 {
       reduceMotion: s.reduceMotion,
       ambientAudioVolume: s.ambientAudioVolume,
       effectsAudioVolume: s.effectsAudioVolume,
+      highlightLines: s.highlightLines,
     },
-    progress: { solved: p.solved, onboardingCompleted: p.onboardingCompleted, firstLaunchAt: p.firstLaunchAt },
+    progress: {
+      solved: p.solved,
+      onboardingCompleted: p.onboardingCompleted,
+      firstLaunchAt: p.firstLaunchAt,
+      introVersion: p.introVersion,
+    },
     purchases: {
       ownedRegions: pur.ownedRegions,
       ownedPacks: pur.ownedPacks,

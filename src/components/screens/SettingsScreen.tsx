@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { View, Text, ScrollView, Pressable } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, typography, spacing } from '@/theme';
+import { colors, typography, spacing, radius } from '@/theme';
 import { useSettingsStore, useProgressStore } from '@/state';
 import { IconButton, Button, Divider, PaperSurface } from '@/components/atoms';
 import { ModeToggle, ToggleRow } from '@/components/molecules';
@@ -14,6 +15,10 @@ export interface SettingsScreenProps {
   restoreStatus?: string | null;
   /** Disables the restore button while a restore is in flight. */
   restoreBusy?: boolean;
+  /** Replays the interactive tutorial. */
+  onHowToPlay?: () => void;
+  /** Replays the first-launch intro. */
+  onReplayIntro?: () => void;
   testID?: string;
 }
 
@@ -31,7 +36,46 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, testID }: SettingsScreenProps) {
+function LinkRow({
+  icon,
+  label,
+  description,
+  onPress,
+  testID,
+}: {
+  icon: React.ComponentProps<typeof Feather>['name'];
+  label: string;
+  description: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${description}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        minHeight: 56,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <View style={{ width: 36, height: 36, borderRadius: radius.sm + 5, backgroundColor: colors.clue.focusBg, alignItems: 'center', justifyContent: 'center' }}>
+        <Feather name={icon} size={18} color={colors.accent.stampRed} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ ...typography.role.label, color: colors.ink.primary }}>{label}</Text>
+        <Text style={{ ...typography.role.caption, color: colors.ink.soft }}>{description}</Text>
+      </View>
+      <Feather name="chevron-right" size={18} color={colors.ink.faded} />
+    </Pressable>
+  );
+}
+
+export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, onHowToPlay, onReplayIntro, testID }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
   const mode = useSettingsStore((s) => s.mode);
   const setMode = useSettingsStore((s) => s.setMode);
@@ -41,6 +85,8 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
   const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const setReduceMotion = useSettingsStore((s) => s.setReduceMotion);
+  const highlightLines = useSettingsStore((s) => s.highlightLines ?? true);
+  const setHighlightLines = useSettingsStore((s) => s.setHighlightLines);
   const solvedCount = useProgressStore((s) => Object.keys(s.solved).length);
   const clearAll = useProgressStore((s) => s.clearAll);
 
@@ -64,9 +110,30 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
         </Text>
       </View>
 
+      {onHowToPlay || onReplayIntro ? (
+        <PaperSurface material="sheet" padding="md">
+          <SectionLabel>Learn</SectionLabel>
+          {onHowToPlay ? (
+            <LinkRow icon="play" label="How to play" description="Replay the interactive tutorial" onPress={onHowToPlay} testID="settings-how-to-play" />
+          ) : null}
+          {onHowToPlay && onReplayIntro ? <Divider /> : null}
+          {onReplayIntro ? (
+            <LinkRow icon="book-open" label="Watch the intro again" description="The three welcome screens" onPress={onReplayIntro} testID="settings-replay-intro" />
+          ) : null}
+        </PaperSurface>
+      ) : null}
+
       <PaperSurface material="sheet" padding="md">
         <SectionLabel>Investigation style</SectionLabel>
         <ModeToggle mode={mode} onChange={setMode} testID="settings-mode" />
+        <Divider />
+        <ToggleRow
+          label="Highlight row and column"
+          description="Shade the lines under your finger"
+          value={highlightLines}
+          onValueChange={setHighlightLines}
+          testID="settings-highlight"
+        />
       </PaperSurface>
 
       <PaperSurface material="sheet" padding="md">

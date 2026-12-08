@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -7,49 +7,45 @@ import Animated, {
   withTiming,
   useReducedMotion,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { colors, typography } from '@/theme';
 import { PlayCell } from '@/engine';
+
+export type CellHighlight = 'none' | 'line' | 'cursor';
 
 export interface PuzzleCellProps {
   state: PlayCell;
   isWrong?: boolean;
   size: number;
-  onPress: () => void;
+  /**
+   * Called for a VoiceOver / TalkBack activation. Sighted touches never reach
+   * the cell: the board owns one gesture for the whole grid (so a finger can
+   * drag across cells) and works out which cell is under it.
+   */
+  onPress?: () => void;
+  /** Heavier rule on the right / bottom edge (every fifth line). */
   boldRight?: boolean;
   boldBottom?: boolean;
+  /** Draw the top / left edge too (first row / first column only). */
+  edgeTop?: boolean;
+  edgeLeft?: boolean;
+  /** Row/column-under-the-finger shading, or the ring on the touched cell. */
+  highlight?: CellHighlight;
   accessibilityLabel?: string;
   testID?: string;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-function fillFor(state: PlayCell): string {
+function fillFor(state: PlayCell, highlight: CellHighlight): string {
   if (state === 1) return colors.cell.filled;
+  if (highlight !== 'none') return colors.cell.crosshair;
   if (state === 2) return colors.cell.marked;
   return colors.cell.empty; // 0 and 3 (wrong) sit on the empty surface; 3 shows a red ×
 }
 
-// Depth: empty cells are debossed into the page (light top/left, dark bottom/right).
-// Filled cells invert that — the ink block is raised above the page. A marked cell
-// (2) is a player assertion, not committed ink, so it keeps the debossed/sunken
-// treatment on its tinted surface. A wrong cell (3) is transient feedback sitting
-// on the empty surface, so it also stays debossed — only state 1 ever raises.
-//
-// The raise is deliberately one-sided: `colors.cell.filled` (ink.primary) sits at
-// ~13% lightness already, leaving no room to darken further without inventing a
-// new hue, which isn't allowed. A hue-faithful "lo" tone measured ~1.17-1.20:1
-// against `filled` — imperceptible at a 1px border even on a 56px cell — so there
-// is no `colors.cell.filledLo` token. The bottom/right edge of a filled cell uses
-// `filled` itself (i.e. no visible edge there); the lit top-left highlight
-// (`filledHi`) alone carries the raised illusion. Don't "fix" this by inventing a
-// darker tone — the ceiling is the ink colour itself.
-function edgeColorsFor(state: PlayCell): { hi: string; lo: string } {
-  // Modern Case File: flat cells, one edge colour all round (no bevel).
-  if (state === 1) return { hi: colors.cell.filled, lo: colors.cell.filled };
-  return { hi: colors.cell.emptyBorder, lo: colors.cell.emptyBorder };
-}
-
+/**
+ * One square of the board (Overhaul 2): flat, with only its right and bottom
+ * rules drawn, so neighbouring cells share a single hairline and the cell's
+ * box is exactly `size` — the board's hit-testing relies on that pitch.
+ */
 function PuzzleCellBase({
   state,
   isWrong = false,
@@ -57,6 +53,9 @@ function PuzzleCellBase({
   onPress,
   boldRight = false,
   boldBottom = false,
+  edgeTop = false,
+  edgeLeft = false,
+  highlight = 'none',
   accessibilityLabel,
   testID,
 }: PuzzleCellProps) {
@@ -68,8 +67,6 @@ function PuzzleCellBase({
     transform: [{ scale: scale.value }, { translateX: shake.value }],
   }));
 
-  const { hi, lo } = edgeColorsFor(state);
-
   useEffect(() => {
     if (isWrong && !reduced) {
       shake.value = withSequence(
@@ -80,51 +77,76 @@ function PuzzleCellBase({
     }
   }, [isWrong, reduced, shake]);
 
-  const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (!reduced) {
-      scale.value = withSequence(withTiming(0.9, { duration: 50 }), withTiming(1, { duration: 50 }));
+  useEffect(() => {
+    if (state === 1 && !reduced) {
+      scale.value = withSequence(withTiming(0.86, { duration: 60 }), withTiming(1, { duration: 90 }));
     }
-    onPress();
-  };
+  }, [state, reduced, scale]);
+
+  const line = colors.cell.emptyBorder;
+  const rule = colors.cell.rule;
+  const ring = highlight === 'cursor';
 
   return (
-    <AnimatedPressable
+    <Animated.View
       testID={testID}
+      accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPress={handlePress}
+      onAccessibilityTap={onPress}
       style={[
         {
           width: size,
           height: size,
-          backgroundColor: fillFor(state),
-          borderWidth: 1,
-          borderTopColor: hi,
-          borderLeftColor: hi,
+          backgroundColor: fillFor(state, highlight),
+          borderTopWidth: edgeTop ? 1 : 0,
+          borderLeftWidth: edgeLeft ? 1 : 0,
           borderRightWidth: boldRight ? 2 : 1,
           borderBottomWidth: boldBottom ? 2 : 1,
-          borderRightColor: boldRight ? colors.ink.faded : lo,
-          borderBottomColor: boldBottom ? colors.ink.faded : lo,
+          borderTopColor: rule,
+          borderLeftColor: rule,
+          borderRightColor: boldRight ? rule : line,
+          borderBottomColor: boldBottom ? rule : line,
           alignItems: 'center',
           justifyContent: 'center',
         },
         animStyle,
       ]}
     >
+      {ring ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderWidth: 2,
+            borderColor: state === 1 ? colors.cell.cursorOnFilled : colors.cell.cursor,
+          }}
+        />
+      ) : null}
       {state === 2 || state === 3 ? (
         <Text
           allowFontScaling={false}
-          style={{ color: state === 3 ? colors.cell.wrong : colors.cell.markGlyph, fontFamily: typography.fontFamily.ui, fontWeight: typography.weight.semibold, fontSize: size * 0.6 }}
+          style={{
+            color: state === 3 ? colors.cell.wrong : colors.cell.markGlyph,
+            fontFamily: typography.fontFamily.ui,
+            fontWeight: typography.weight.semibold,
+            fontSize: Math.max(8, size * 0.62),
+            lineHeight: Math.max(9, size * 0.8),
+          }}
         >
           ×
         </Text>
       ) : null}
-    </AnimatedPressable>
+    </Animated.View>
   );
 }
 
-// Memoized — a 25x25 grid renders 625 of these and re-renders on every tap.
+// Memoized — a 25x25 grid renders 625 of these, and a drag re-renders the board
+// on every new cell; only cells whose props changed repaint.
 export const PuzzleCell = React.memo(PuzzleCellBase);
 
 export default PuzzleCell;
