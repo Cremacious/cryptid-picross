@@ -32,3 +32,31 @@ jest.mock('react-native-purchases', () => ({
     restorePurchases: jest.fn(async () => ({ entitlements: { active: {} } })),
   },
 }));
+
+// AdMob and ATT are native modules with no Jest runtime. Jest resolves *.native.ts files
+// (jest-expo's iOS platform), so the ad layer loads these mocks. Tests that need ads
+// "on" set useAdsStore state directly; nothing here ever shows a real ad.
+jest.mock('react-native-google-mobile-ads', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const listeners = () => ({ addAdEventListener: jest.fn(() => jest.fn()), load: jest.fn(), show: jest.fn(async () => {}) });
+  return {
+    __esModule: true,
+    default: () => ({ initialize: jest.fn(async () => []) }),
+    BannerAd: (props) => React.createElement(View, { testID: 'mock-banner-ad', ...props }),
+    BannerAdSize: { BANNER: 'BANNER' },
+    TestIds: { BANNER: 'test-banner', REWARDED: 'test-rewarded' },
+    RewardedAd: { createForAdRequest: jest.fn(listeners) },
+    RewardedAdEventType: { LOADED: 'rewarded_loaded', EARNED_REWARD: 'rewarded_earned_reward' },
+    AdEventType: { CLOSED: 'closed', ERROR: 'error' },
+    AdsConsent: {
+      requestInfoUpdate: jest.fn(async () => ({})),
+      loadAndShowConsentFormIfRequired: jest.fn(async () => ({})),
+      getUserChoices: jest.fn(async () => ({ selectPersonalisedAds: true })),
+      showPrivacyOptionsForm: jest.fn(async () => ({})),
+    },
+  };
+});
+jest.mock('expo-tracking-transparency', () => ({
+  requestTrackingPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+}));

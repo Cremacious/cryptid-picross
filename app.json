@@ -30,7 +30,24 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "delayAppMeasurementInit": true,
+          "skAdNetworkItems": [
+            "cstr6suwn9.skadnetwork"
+          ]
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "This lets the free version show ads that are more relevant to you. Your choice doesn't change the game, and the one-time unlock removes ads entirely."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
@@ -43,6 +60,12 @@
       "router": {},
       "eas": {
         "projectId": "cd62e744-d6aa-454e-ae24-67d4ba0af97b"
+      },
+      "admob": {
+        "iosBannerAdUnitId": "",
+        "iosRewardedAdUnitId": "",
+        "androidBannerAdUnitId": "",
+        "androidRewardedAdUnitId": ""
       }
     },
     "owner": "codemack-dev"

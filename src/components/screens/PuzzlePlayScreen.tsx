@@ -8,6 +8,7 @@ import { useUiStore, useProgressStore, MISTAKE_LIMIT } from '@/state';
 import { IconButton, Button } from '@/components/atoms';
 import { PuzzleGrid, PuzzleToolbar } from '@/components/organisms';
 import { formatTime } from '@/utils/formatTime';
+import { AdBanner, useAdsEnabled, useAdsStore, showRewardedAd, preloadRewardedAd, REWARDED_HINTS } from '@/ads';
 
 export interface PuzzlePlayScreenProps {
   puzzle: Puzzle;
@@ -60,14 +61,26 @@ export function PuzzlePlayScreen({
   const heartsLeft = Math.max(0, MISTAKE_LIMIT - errors);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  // Lift the tool bar off the bottom edge; taller phones can spare more.
-  const bottomGap = insets.bottom + (windowHeight >= 800 ? spacing.md : spacing.sm);
+  const adsOn = useAdsEnabled();
+  const rewardedReady = useAdsStore((s) => s.rewardedReady);
+  // Lift the tool bar off the bottom edge; taller phones can spare more. With a
+  // banner under it, the banner owns the home-indicator inset and the gap keeps
+  // the ad clear of the tool keys (no accidental taps).
+  const bottomGap = adsOn
+    ? spacing.md
+    : insets.bottom + (windowHeight >= 800 ? spacing.md : spacing.sm);
 
   const [hintsRemaining, setHintsRemaining] = useState(HINT_LIMIT);
   const [board, setBoard] = useState({ width: 0, height: 0 });
   const [zoomAvailable, setZoomAvailable] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [adOfferOpen, setAdOfferOpen] = useState(false);
+  const [adBusy, setAdBusy] = useState(false);
+
+  useEffect(() => {
+    if (adsOn) preloadRewardedAd();
+  }, [adsOn]);
 
   // Live timer (stops at win).
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -86,8 +99,13 @@ export function PuzzlePlayScreen({
     [puzzle.id, onSolved],
   );
 
+  const hintAdAvailable = adsOn && rewardedReady;
+
   const handleHint = useCallback(() => {
-    if (hintsRemaining <= 0) return;
+    if (hintsRemaining <= 0) {
+      if (hintAdAvailable) setAdOfferOpen(true);
+      return;
+    }
     const grid = puzzle.grid;
     for (let r = 0; r < grid.length; r += 1) {
       for (let c = 0; c < grid[r].length; c += 1) {
@@ -100,7 +118,15 @@ export function PuzzlePlayScreen({
         }
       }
     }
-  }, [hintsRemaining, puzzle.grid, cellState, tap]);
+  }, [hintsRemaining, hintAdAvailable, puzzle.grid, cellState, tap]);
+
+  const watchAdForHint = useCallback(async () => {
+    setAdBusy(true);
+    const earned = await showRewardedAd();
+    setAdBusy(false);
+    setAdOfferOpen(false);
+    if (earned) setHintsRemaining((h) => h + REWARDED_HINTS);
+  }, []);
 
   const onBoardLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -229,6 +255,7 @@ export function PuzzlePlayScreen({
             onHint={handleHint}
             canUndo={historyLength > 0}
             hintCount={hintsRemaining}
+            hintAdAvailable={hintAdAvailable}
             zoomAvailable={zoomAvailable}
             zoomed={zoomed}
             onToggleZoom={() => setZoomed((z) => !z)}
@@ -236,6 +263,54 @@ export function PuzzlePlayScreen({
           />
         </View>
       </View>
+
+      <AdBanner />
+
+      {/* Out of hints: offer one more for a short rewarded ad. Never shown
+          automatically — only when the player taps Hint at zero. */}
+      {adOfferOpen ? (
+        <Pressable
+          testID="hint-ad-sheet"
+          onPress={() => (adBusy ? undefined : setAdOfferOpen(false))}
+          accessibilityLabel="Close"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.scrim, justifyContent: 'flex-end' }}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{
+              margin: spacing.sm,
+              marginBottom: Math.max(insets.bottom, spacing.sm),
+              backgroundColor: colors.surface.card,
+              borderRadius: radius.xl,
+              padding: spacing.md,
+              gap: spacing.sm,
+              ...elevation.sheet,
+            }}
+          >
+            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.lg, color: colors.ink.primary }}>
+              Out of hints
+            </Text>
+            <Text style={{ ...typography.role.body, color: colors.ink.soft }}>
+              Watch a short ad to get one more hint for this sighting.
+            </Text>
+            <Button
+              label="Watch ad for a hint"
+              fullWidth
+              loading={adBusy}
+              onPress={() => void watchAdForHint()}
+              testID="hint-ad-watch"
+            />
+            <Button
+              label="No thanks"
+              variant="secondary"
+              fullWidth
+              disabled={adBusy}
+              onPress={() => setAdOfferOpen(false)}
+              testID="hint-ad-cancel"
+            />
+          </Pressable>
+        </Pressable>
+      ) : null}
 
       {/* Puzzle menu. */}
       {menuOpen ? (
