@@ -6,7 +6,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { colors } from '@/theme';
-import { ErrorBoundary } from '@/components/organisms';
+import { ErrorBoundary, NoticeHost } from '@/components/organisms';
 import { useAppFonts } from '@/utils/useAppFonts';
 import { initSaveSystem } from '@/state';
 import { configureIap } from '@/iap';
@@ -57,6 +57,7 @@ export default function RootLayout() {
             }}
           />
           <RemoveAdsUpsell />
+          <NoticeHost />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ErrorBoundary>

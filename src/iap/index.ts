@@ -10,3 +10,4 @@ export {
   purchaseBundle,
   restorePurchases,
 } from './purchases';
+export { purchaseNotice, restoreNotice } from './notices';
