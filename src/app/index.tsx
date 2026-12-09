@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useRouter, Redirect } from 'expo-router';
 import { useProgressStore, INTRO_VERSION } from '@/state';
 import { getPuzzleById, sampleRegions } from '@/content/sampleRegions';
 import { MainMenuScreen } from '@/components/screens';
+import { initAds } from '@/ads';
 
 // Derived, never hardcoded: the catalogue has grown before (100 -> 300 in
 // commit cc025e8) and a stale constant on the app's first screen would be a
@@ -29,6 +30,12 @@ export default function Home() {
     }
     return best;
   }, [solved]);
+
+  // Boot ads (consent + the iOS tracking prompt) only once the intro is done,
+  // so the system prompt never interrupts onboarding.
+  useEffect(() => {
+    if (introSeen) void initAds();
+  }, [introSeen]);
 
   if (!introSeen) {
     return <Redirect href="/onboarding" />;

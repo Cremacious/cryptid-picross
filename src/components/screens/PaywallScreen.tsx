@@ -76,7 +76,7 @@ export function PaywallScreen({
           maxLabelFontScale={typography.maxChromeScale}
         />
         <Text style={{ ...typography.role.caption, color: colors.ink.soft, textAlign: 'center' }}>
-          One-time purchase · unlocks all 5 regions
+          One-time purchase · unlocks all 5 regions and removes ads
         </Text>
       </View>
 

@@ -10,6 +10,7 @@ import { ErrorBoundary } from '@/components/organisms';
 import { useAppFonts } from '@/utils/useAppFonts';
 import { initSaveSystem } from '@/state';
 import { configureIap } from '@/iap';
+import { RemoveAdsUpsell } from '@/ads';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: colors.surface.ground },
             }}
           />
+          <RemoveAdsUpsell />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ErrorBoundary>

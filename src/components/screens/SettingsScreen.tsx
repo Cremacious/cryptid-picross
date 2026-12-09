@@ -6,6 +6,7 @@ import { colors, typography, spacing, radius } from '@/theme';
 import { useSettingsStore, useProgressStore } from '@/state';
 import { IconButton, Button, Divider, PaperSurface } from '@/components/atoms';
 import { ModeToggle, ToggleRow } from '@/components/molecules';
+import { useAdsEnabled } from '@/ads';
 
 export interface SettingsScreenProps {
   onBack: () => void;
@@ -19,6 +20,10 @@ export interface SettingsScreenProps {
   onHowToPlay?: () => void;
   /** Replays the first-launch intro. */
   onReplayIntro?: () => void;
+  /** Opens the $1.99 unlock, which also removes ads. Shown only while ads are on. */
+  onRemoveAds?: () => void;
+  /** Re-opens Google's ad consent form. Shown only while ads are on. */
+  onAdPrivacy?: () => void;
   testID?: string;
 }
 
@@ -75,8 +80,9 @@ function LinkRow({
   );
 }
 
-export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, onHowToPlay, onReplayIntro, testID }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, onHowToPlay, onReplayIntro, onRemoveAds, onAdPrivacy, testID }: SettingsScreenProps) {
   const insets = useSafeAreaInsets();
+  const adsOn = useAdsEnabled();
   const mode = useSettingsStore((s) => s.mode);
   const setMode = useSettingsStore((s) => s.setMode);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
@@ -164,6 +170,18 @@ export function SettingsScreen({ onBack, onRestore, restoreStatus, restoreBusy, 
 
       <PaperSurface material="sheet" padding="md">
         <SectionLabel>Purchases</SectionLabel>
+        {adsOn && onRemoveAds ? (
+          <>
+            <LinkRow icon="slash" label="Remove ads" description="One-time unlock: every region, no ads" onPress={onRemoveAds} testID="settings-remove-ads" />
+            <Divider />
+          </>
+        ) : null}
+        {adsOn && onAdPrivacy ? (
+          <>
+            <LinkRow icon="shield" label="Ad privacy choices" description="Change how ads use your data" onPress={onAdPrivacy} testID="settings-ad-privacy" />
+            <Divider />
+          </>
+        ) : null}
         <Button
           label={restoreBusy ? 'Restoring…' : 'Restore purchases'}
           variant="secondary"

@@ -1,3 +1,4 @@
+import { BANNER_HEIGHT } from '@/ads/config';
 import {
   computeBoardLayout,
   clueMetricsFor,
@@ -112,9 +113,16 @@ describe('stroke geometry', () => {
  * header, status line and tool bar — measured in the web build at about
  * 359x500; 480 here keeps a margin for larger Dynamic Type in the header.
  */
-describe('every catalogue puzzle works on an iPhone SE', () => {
+const SE_BOX_H = 480;
+// Free players also get a 50pt banner under the tool bar, plus 8pt more gap
+// between the tool bar and the ad. SE has no home-indicator inset.
+const SE_BOX_H_WITH_BANNER = SE_BOX_H - BANNER_HEIGHT - 8;
+
+describe.each([
+  ['no ads (unlock owned)', SE_BOX_H],
+  ['with the ad banner', SE_BOX_H_WITH_BANNER],
+])('every catalogue puzzle works on an iPhone SE — %s', (_label, BOX_H) => {
   const BOX_W = 359;
-  const BOX_H = 480;
   const puzzles = sampleRegions.flatMap((r) => r.puzzles);
 
   const layoutFor = (grid: number[][], zoomed = false) => {

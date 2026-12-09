@@ -4,6 +4,10 @@ import { SettingsScreen } from '@/components/screens';
 import { safeBack } from '@/utils/safeBack';
 import { sampleRegions } from '@/content/sampleRegions';
 import { buildRegionCatalog, restorePurchases, applyOwned } from '@/iap';
+import { presentAdPrivacyOptions } from '@/ads';
+
+// The paywall is keyed by a locked region; any paid one sells the same unlock.
+const FIRST_PAID_REGION = sampleRegions.find((r) => !r.isFree)?.id;
 
 export default function SettingsRoute() {
   const router = useRouter();
@@ -45,6 +49,8 @@ export default function SettingsRoute() {
       restoreBusy={busy}
       onHowToPlay={() => router.push('/tutorial?from=settings')}
       onReplayIntro={() => router.push('/onboarding?from=settings')}
+      onRemoveAds={FIRST_PAID_REGION ? () => router.push(`/paywall/${FIRST_PAID_REGION}`) : undefined}
+      onAdPrivacy={() => void presentAdPrivacyOptions()}
     />
   );
 }

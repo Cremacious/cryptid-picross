@@ -3,6 +3,7 @@ import { View, Text, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, typography, spacing, radius, layout, elevation } from '@/theme';
 import { Button, IconButton } from '@/components/atoms';
+import { AdBanner, useAdsEnabled } from '@/ads';
 
 export interface MainMenuScreenProps {
   onBegin: () => void;
@@ -31,6 +32,7 @@ export function MainMenuScreen({
   testID,
 }: MainMenuScreenProps) {
   const insets = useSafeAreaInsets();
+  const adsOn = useAdsEnabled();
   const pct = totalCount > 0 ? Math.min(1, solvedCount / totalCount) : 0;
 
   return (
@@ -40,7 +42,7 @@ export function MainMenuScreen({
           flexGrow: 1,
           paddingHorizontal: spacing.md + spacing.xs,
           paddingTop: insets.top + spacing.lg,
-          paddingBottom: insets.bottom + spacing.lg,
+          paddingBottom: (adsOn ? 0 : insets.bottom) + spacing.lg,
           gap: spacing.md + spacing.xs,
           width: '100%',
           maxWidth: layout.maxContentWidth,
@@ -122,6 +124,7 @@ export function MainMenuScreen({
           <Button label="Browse region files" variant="secondary" fullWidth onPress={onBegin} testID="menu-begin" />
         ) : null}
       </ScrollView>
+      <AdBanner />
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { getPuzzleById, getSampleRegion } from '@/content/sampleRegions';
 import { useProgressStore } from '@/state';
 import { RevealScreen } from '@/components/screens';
 import { safeBack } from '@/utils/safeBack';
+import { maybeShowInterstitialAfterSolve } from '@/ads';
 
 export default function RevealRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,12 +29,18 @@ export default function RevealRoute() {
   const index = region ? region.puzzles.findIndex((p) => p.id === puzzle.id) : -1;
   const next = region && index >= 0 ? region.puzzles[index + 1] : undefined;
 
+  // Full-screen ads only ever land here: after the reveal, before the next
+  // screen. maybeShow… resolves at once when no ad is due.
+  const leave = (go: () => void) => {
+    void maybeShowInterstitialAfterSolve().finally(go);
+  };
+
   return (
     <RevealScreen
       puzzle={puzzle}
       bestTime={entry?.time}
-      onNext={next ? () => router.replace(`/puzzle/${next.id}`) : undefined}
-      onBackToSelection={() => safeBack(router, `/region/${regionId}`)}
+      onNext={next ? () => leave(() => router.replace(`/puzzle/${next.id}`)) : undefined}
+      onBackToSelection={() => leave(() => safeBack(router, `/region/${regionId}`))}
     />
   );
 }

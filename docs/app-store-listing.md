@@ -40,9 +40,9 @@ Cozy, tactile, and quietly atmospheric. Sharpen your logic. Fill the drawer mark
 Primary: **Games → Puzzle**. Secondary (optional): **Games → Board**.
 
 ## Age rating
-Aim for **4+**. The questionnaire: no violence/mature content; no third-party advertising
-(declare "Unrestricted Web Access": No; "Third-party advertising": No — the app has no ad SDK
-and does no tracking).
+Aim for **4+**. The questionnaire: no violence/mature content; "Unrestricted Web Access": No;
+"Third-party advertising": **Yes** (AdMob banners, occasional interstitials between
+puzzles, and an optional rewarded ad in the free version; creatives capped at PG).
 
 ## URLs
 - Support URL: `https://cremacious.github.io/cryptid-picross/support/`
@@ -64,8 +64,13 @@ Suggested shots (3–10):
 - This is a single-player nonogram puzzle game. No account or login.
 - Paywall: open a locked region (Great Lakes / Southwest / Atlantic) from the Expeditions
   screen to see the single $1.99 non-consumable "Unlock Everything" (product id bundle.all),
-  which unlocks all 5 regions.
+  which unlocks all 5 regions and removes all ads.
 - Restore Purchases is available on the paywall and in Settings.
-- No ads, no third-party advertising SDK, no tracking.
+- The free version shows Google AdMob banner ads, an occasional full-screen ad between
+  puzzles (after every 3rd solve, never during play, none in the first 5 solves), and an
+  optional rewarded ad (offered only when the player taps Hint with no hints left).
+- The App Tracking Transparency prompt appears once, after the first-launch intro, before any
+  ad is requested. Declining still shows non-personalized ads.
+- Buying "Unlock Everything" removes all ads.
 - No special demo account is required.
 ```

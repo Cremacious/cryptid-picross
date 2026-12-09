@@ -19,8 +19,11 @@ the production build, and submission. Your fixed values:
 | Support URL | `https://cremacious.github.io/cryptid-picross/support/` |
 | Privacy Policy URL | `https://cremacious.github.io/cryptid-picross/privacy-policy/` |
 
-There is no ad layer in this build — no ad SDK, and nothing in the app requests tracking
-permission. The single monetization path is the `$1.99` unlock above.
+Free players see a banner, an occasional full-screen ad between puzzles, and can opt into a
+rewarded ad for an extra hint (AdMob, with the
+iOS tracking prompt). The `$1.99` unlock above also removes all ads. AdMob setup, the IDs to
+replace, and the App Privacy answers are in [`ADS_SETUP.md`](ADS_SETUP.md); do that first —
+the build shows Google's **test** ads until the real IDs are in `app.json`.
 
 For the exact click-by-click path through each step below, see
 [`docs/superpowers/plans/2026-09-21-app-store-launch.md`](superpowers/plans/2026-09-21-app-store-launch.md)
@@ -34,7 +37,7 @@ Confirm the app record and the `bundle.all` IAP are set up correctly before touc
 else: accept any pending Developer Program license agreement, record the numeric Apple ID
 (`ascAppId`, needed for `eas submit`), confirm the IAP is still editable (not stuck in
 "Waiting for Review"), set its price to `$1.99` and re-check it after a page reload, fix its
-description to `Unlock all 5 regions.` (the old copy mentioned removing ads), and confirm the
+description to `Unlock all 5 regions and remove ads.`, and confirm the
 Paid Apps Agreement (tax/banking) is Active — without it, sandbox purchase testing can't run.
 
 ## 2. RevenueCat audit
@@ -76,10 +79,10 @@ wait and re-run, or re-check the branch/folder above. Do not continue until it i
 
 ## 5. Privacy and age-rating questionnaire
 
-App Privacy: answer "Yes, we collect data" (RevenueCat's own privacy manifest requires it) and
-declare exactly two data types — Purchase History and Device ID, neither linked to identity,
-neither used to track. Paste in the Privacy Policy URL above. Age rating: target 4+,
-**"Third-party advertising: No"** (there is no ad SDK in this build).
+App Privacy: answer "Yes, we collect data" and fill it in from the table in
+[`ADS_SETUP.md`](ADS_SETUP.md) §6 (AdMob adds tracking data types on top of RevenueCat's
+Purchase History and Device ID). Paste in the Privacy Policy URL above. Age rating: target 4+,
+**"Third-party advertising: Yes"**.
 
 ## 6. Production build
 
@@ -102,9 +105,10 @@ This is the gate that actually matters — everything before it is configuration
 sandbox tester in App Store Connect, install the TestFlight build on a physical iPhone, sign
 into the sandbox account on-device, and buy `bundle.all` from the paywall — confirm it shows
 $1.99 and all 5 regions unlock. Delete and reinstall the app, then verify restore works from
-**both** places: the paywall's Restore Purchases and Settings → Restore Purchases. Also confirm
-the no-ads build: no permission prompt for tracking appears at launch, no full-screen ad ever
-appears, and Settings has no ad-related privacy row.
+**both** places: the paywall's Restore Purchases and Settings → Restore Purchases. Also run the
+ads checks in [`ADS_SETUP.md`](ADS_SETUP.md) §7: the tracking prompt appears once after the
+intro, banners show for free players, full-screen ads only appear between puzzles at the set
+cadence, and buying the unlock removes every ad.
 
 ## 8. Submission
 

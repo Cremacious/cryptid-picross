@@ -13,6 +13,8 @@ export interface PuzzleToolbarProps {
   onCheckWork?: () => void;
   canUndo: boolean;
   hintCount: number;
+  /** Out of hints, but a rewarded ad can grant another: keep the key live. */
+  hintAdAvailable?: boolean;
   /** Show the zoom key (the board is too dense to tap comfortably at fit size). */
   zoomAvailable?: boolean;
   zoomed?: boolean;
@@ -34,12 +36,14 @@ export function PuzzleToolbar({
   onCheckWork,
   canUndo,
   hintCount,
+  hintAdAvailable = false,
   zoomAvailable = false,
   zoomed = false,
   onToggleZoom,
   testID,
 }: PuzzleToolbarProps) {
   const noHints = hintCount <= 0;
+  const offerAd = noHints && hintAdAvailable;
   const showCheck = mode === 'classic' && onCheckWork != null;
 
   return (
@@ -107,9 +111,10 @@ export function PuzzleToolbar({
         icon="hint"
         label="Hint"
         accent={colors.accent.candleGlow}
-        disabled={noHints}
+        disabled={noHints && !offerAd}
         badgeCount={hintCount}
-        accessibilityLabel={`Hint, ${hintCount} remaining`}
+        badgeLabel={offerAd ? 'AD' : undefined}
+        accessibilityLabel={offerAd ? 'Hint, watch an ad for one more' : `Hint, ${hintCount} remaining`}
         onPress={onHint}
         testID="tool-hint"
       />

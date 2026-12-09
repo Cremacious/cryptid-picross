@@ -14,6 +14,8 @@ export interface ToolKeyProps {
   active?: boolean; // the selected tool
   disabled?: boolean; // flat, legible — not just faded
   badgeCount?: number; // hidden entirely when 0 or undefined
+  /** Text badge shown instead of a count (e.g. "AD" on the hint key). */
+  badgeLabel?: string;
   /** A half of the Fill/Mark segmented control rather than a square key. */
   segment?: boolean;
   /** Glyph tint override for the idle state (e.g. the Mark ×, the hint bulb). */
@@ -41,13 +43,14 @@ export function ToolKey({
   active = false,
   disabled = false,
   badgeCount,
+  badgeLabel,
   segment = false,
   accent,
   accessibilityLabel,
   testID,
 }: ToolKeyProps) {
   const [pressing, setPressing] = useState(false);
-  const showBadge = badgeCount != null && badgeCount > 0;
+  const showBadge = badgeLabel != null || (badgeCount != null && badgeCount > 0);
 
   const press = () => {
     if (disabled) return;
@@ -138,7 +141,7 @@ export function ToolKey({
         {showBadge ? (
           <View testID={testID ? `${testID}-badge` : undefined} style={badge}>
             <Text allowFontScaling={false} style={badgeText}>
-              {badgeCount}
+              {badgeLabel ?? badgeCount}
             </Text>
           </View>
         ) : null}
