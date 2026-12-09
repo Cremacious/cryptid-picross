@@ -7,3 +7,5 @@ export { usePurchaseStore } from './purchaseStore';
 export { collectSaveState, hydrateFromSave, persist, initSaveSystem } from './saveManager';
 export { useUiStore, MISTAKE_LIMIT, strokeActionFor } from './uiStore';
 export type { Tool, PuzzleStatus, StrokeAction } from './uiStore';
+export { useNoticeStore, showNotice } from './noticeStore';
+export type { Notice, NoticeKind } from './noticeStore';
