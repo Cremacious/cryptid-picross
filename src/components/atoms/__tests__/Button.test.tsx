@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { Button } from '@/components/atoms';
+import { colors, layout } from '@/theme';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -38,4 +39,73 @@ describe('Button', () => {
     expect(node.props.accessibilityRole).toBe('button');
     expect(node.props.accessibilityLabel).toBe('Restore');
   });
+});
+
+// `node.props` on a real ReactTestInstance is an index-signature type, which
+// doesn't structurally satisfy a `{ style: unknown }` parameter under
+// `tsc --noEmit` — widen to `any` here rather than relaxing that globally.
+const flat = (node: { props: any }) => {
+  const s = node.props.style;
+  return Array.isArray(s) ? Object.assign({}, ...(s as object[]).flat()) : (s as Record<string, unknown>);
+};
+
+describe('Button surface (Modern Case File)', () => {
+  it('is flat: an even hairline all round, no bottom lip', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    const st = flat(screen.getByTestId('b'));
+    expect(st.borderWidth).toBe(1);
+    expect(st.borderBottomWidth).toBeUndefined();
+  });
+
+  it('uses oxblood as the primary call-to-action face', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    expect(flat(screen.getByTestId('b')).backgroundColor).toBe(colors.accent.stampRed);
+  });
+
+  it('darkens the face while pressed', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    fireEvent(screen.getByTestId('b'), 'pressIn');
+    expect(flat(screen.getByTestId('b')).backgroundColor).toBe(colors.accent.stampRedDeep);
+  });
+
+  it('never drops below the touch target floor', () => {
+    render(<Button label="x" onPress={() => {}} size="sm" testID="b" />);
+    expect(flat(screen.getByTestId('b')).minHeight).toBeGreaterThanOrEqual(layout.touchTarget);
+  });
+
+  // Regression coverage for a review finding: the container had no
+  // `backgroundColor`, so the band opened up by `paddingTop`/`paddingBottom`
+  // (pressed, or permanently on disabled/loading) revealed the bare page
+  // instead of the lip undercoat. `getComputedStyle` in a browser can't
+  // surface a transparent strip the way a direct style assertion can.
+  it('backs the container with a real colour at rest, never a transparent gap', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    const bg = flat(screen.getByTestId('b')).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  it('keeps that same real background while pressed', () => {
+    render(<Button label="Continue" onPress={() => {}} testID="b" />);
+    const node = screen.getByTestId('b');
+    fireEvent(node, 'pressIn');
+    const bg = flat(node).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  it('keeps that same real background while disabled', () => {
+    render(<Button label="Continue" onPress={() => {}} disabled testID="b" />);
+    const bg = flat(screen.getByTestId('b')).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
+  it('keeps that same real background while loading', () => {
+    render(<Button label="Continue" onPress={() => {}} loading testID="b" />);
+    const bg = flat(screen.getByTestId('b')).backgroundColor;
+    expect(bg).toBeTruthy();
+    expect(bg).not.toBe('transparent');
+  });
+
 });

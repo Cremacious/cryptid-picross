@@ -52,7 +52,7 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: colors.paper.cream },
+              contentStyle: { backgroundColor: colors.surface.ground },
             }}
           />
         </SafeAreaProvider>

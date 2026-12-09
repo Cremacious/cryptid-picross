@@ -14,3 +14,5 @@ export { ModeToggle, default as ModeToggleDefault } from './ModeToggle';
 export type { ModeToggleProps } from './ModeToggle';
 export { ToggleRow, default as ToggleRowDefault } from './ToggleRow';
 export type { ToggleRowProps } from './ToggleRow';
+export { DividerTab, default as DividerTabDefault } from './DividerTab';
+export type { DividerTabProps } from './DividerTab';

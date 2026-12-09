@@ -24,7 +24,7 @@ function palette(variant: NonNullable<IconButtonProps['variant']>): { bg: string
       return { bg: 'transparent', tint: colors.ink.soft };
     case 'default':
     default:
-      return { bg: colors.paper.aged, tint: colors.ink.primary };
+      return { bg: colors.surface.card, tint: colors.ink.primary };
   }
 }
 
@@ -47,6 +47,9 @@ export function IconButton({
     alignItems: 'center',
     justifyContent: 'center',
     opacity: disabled ? 0.4 : 1,
+    // Default buttons are a round card with a hairline edge.
+    borderWidth: variant === 'default' ? 1 : 0,
+    borderColor: colors.surface.hairline,
   };
   const press = () => {
     if (disabled) return;

@@ -25,11 +25,11 @@ describe('PaywallScreen', () => {
 
   it('drops the price and the dash when the store price is unknown', () => {
     render(<PaywallScreen {...baseProps} unlockPrice="" testID="paywall" />);
-    // Exact match: no trailing "— " left over from the interpolated label.
-    expect(screen.getByText('Unlock Everything')).toBeTruthy();
+    // Exact match: no trailing "· " left over from the interpolated label.
+    expect(screen.getByText('Unlock everything')).toBeTruthy();
     const label = screen.getByTestId('paywall-unlock').props.accessibilityLabel as string;
-    expect(label).toBe('Unlock Everything');
-    expect(label).not.toContain('—');
+    expect(label).toBe('Unlock everything');
+    expect(label).not.toContain('·');
   });
 
   it('calls onPurchaseUnlock when the unlock option is tapped', () => {
@@ -60,5 +60,20 @@ describe('PaywallScreen', () => {
     render(<PaywallScreen {...baseProps} busy onPurchaseUnlock={onPurchaseUnlock} testID="paywall" />);
     fireEvent.press(screen.getByTestId('paywall-unlock'));
     expect(onPurchaseUnlock).not.toHaveBeenCalled();
+  });
+});
+
+describe('paywall unlock button', () => {
+  it('keeps the price on the same line as the label', () => {
+    render(<PaywallScreen {...baseProps} unlockPrice="$1.99" />);
+    const label = screen.getByTestId('paywall-unlock-label');
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+  });
+
+  it('falls back to a priceless label when the store price is unknown', () => {
+    render(<PaywallScreen {...baseProps} unlockPrice="" />);
+    expect(screen.getByText('Unlock everything')).toBeTruthy();
+    expect(screen.queryByText(/\$/)).toBeNull();
   });
 });

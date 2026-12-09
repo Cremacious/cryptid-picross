@@ -19,7 +19,12 @@ export function FieldEntryCard({ entry, thumbnail, variant = 'reveal', testID }:
   const bodySize = variant === 'index' ? typography.size.sm : typography.size.md;
 
   return (
-    <PaperSurface variant="aged" padding="md" testID={testID} style={{ position: 'relative' }}>
+    // `material="sheet"` rather than the old `variant="aged"`: the two resolve
+    // to the identical gradient (paper.highlight -> paper.aged), so this is a
+    // pure gain of `elevation.sheet` with no colour change. The reveal
+    // screen's payoff block was the last shadowless rectangle left after the
+    // Task 15 sweep.
+    <PaperSurface material="sheet" padding="md" testID={testID} style={{ position: 'relative' }}>
       {isVictorian ? (
         <Text
           testID={`${testID}-victorian`}
@@ -44,14 +49,14 @@ export function FieldEntryCard({ entry, thumbnail, variant = 'reveal', testID }:
       <View
         style={
           isFirstPerson
-            ? { borderLeftWidth: border.thick, borderLeftColor: colors.paper.shadow, borderStyle: 'dashed', paddingLeft: spacing.sm }
+            ? { borderLeftWidth: border.thick, borderLeftColor: colors.paper.shadow, paddingLeft: spacing.sm }
             : undefined
         }
       >
-        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, letterSpacing: typography.letterSpacing.wide, color: colors.ink.primary, textTransform: 'uppercase' }}>
+        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.lg, lineHeight: typography.size.lg * typography.lineHeight.snug, color: colors.ink.primary }}>
           {entry.title}
         </Text>
-        <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: bodySize, lineHeight: bodySize * 1.5, color: colors.ink.soft, marginTop: spacing.xs }}>
+        <Text style={{ fontFamily: typography.fontFamily.body, fontSize: bodySize, lineHeight: bodySize * 1.5, color: colors.ink.soft, marginTop: spacing.xs + spacing.xxs }}>
           {entry.body}
         </Text>
       </View>

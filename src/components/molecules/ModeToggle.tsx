@@ -29,15 +29,15 @@ export function ModeToggle({ mode, onChange, testID }: ModeToggleProps) {
               flex: 1,
               padding: spacing.md,
               borderRadius: radius.md,
-              borderWidth: border.thick,
-              borderColor: colors.ink.primary,
-              backgroundColor: active ? colors.ink.primary : 'transparent',
+              borderWidth: border.hairline,
+              borderColor: active ? colors.ink.primary : colors.surface.hairline,
+              backgroundColor: active ? colors.ink.primary : colors.surface.ground,
             }}
           >
-            <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.md, letterSpacing: typography.letterSpacing.wide, textTransform: 'uppercase', color: active ? colors.paper.cream : colors.ink.primary }}>
+            <Text style={{ ...typography.role.cardTitle, color: active ? colors.paper.highlight : colors.ink.primary }}>
               {opt.name}
             </Text>
-            <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.xs, color: active ? colors.paper.stained : colors.ink.faded, marginTop: spacing.xxs }}>
+            <Text style={{ ...typography.role.caption, fontSize: 13, color: active ? colors.paper.stained : colors.ink.soft, marginTop: spacing.xs }}>
               {opt.desc}
             </Text>
           </Pressable>

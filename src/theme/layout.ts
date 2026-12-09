@@ -11,8 +11,11 @@ export const layout = {
   /** Minimum touch target — Apple HIG 44pt / Material 48dp both satisfied. */
   touchTarget: 44,
 
-  /** Puzzle grid cell sizing bounds (px). Cells scale to fit, clamped here. */
-  gridCellMin: 14, // 25×25 on a small phone bottoms out here (then ScrollView)
+  /** Puzzle grid cell sizing bounds (px). Cells scale to fit, clamped here.
+   *  gridCellMin is the floor below which a nonogram cell is genuinely
+   *  untappable — computeGridLayout clamps to this and nothing else defines
+   *  it (see gridSizing.ts, which used to carry its own local CELL_MIN). */
+  gridCellMin: 9,
   gridCellMax: 56, // 5×5 fills a phone; large grids clamp down to gridCellMin
 
   /** Home-screen field book (iPhone 6.7" reference). */
@@ -23,9 +26,6 @@ export const layout = {
 
   /** Max content width so tablets don't stretch the notebook uncomfortably. */
   maxContentWidth: 520,
-
-  /** Toolbar / bottom-bar height. */
-  toolbarHeight: 72,
 } as const;
 
 export type Layout = typeof layout;

@@ -9,12 +9,7 @@ export interface TierBadgeProps {
   testID?: string;
 }
 
-const TIER_BG: Record<Tier, string> = {
-  Easy: colors.region.pnw,
-  Medium: colors.paper.shadow,
-  Hard: colors.region.appalachia,
-  Expert: colors.accent.stampRed,
-};
+const TIER_BG: Record<Tier, string> = colors.tier;
 
 // Medium's tint (paper.shadow) is light — cream text fails contrast there, so it
 // gets ink text. The others are dark enough for cream. (WCAG AA governs over the
@@ -32,20 +27,19 @@ export function TierBadge({ tier, size = 'md', testID }: TierBadgeProps) {
       testID={testID}
       style={{
         backgroundColor: TIER_BG[tier],
-        borderRadius: radius.xs,
+        borderRadius: radius.full,
         paddingVertical: spacing.xxs,
-        paddingHorizontal: spacing.sm,
+        paddingHorizontal: spacing.sm + spacing.xxs,
         alignSelf: 'flex-start',
       }}
     >
       <Text
         allowFontScaling={false}
         style={{
-          fontFamily: typography.fontFamily.display,
-          fontSize: size === 'sm' ? typography.size.xs : typography.size.sm,
-          letterSpacing: typography.letterSpacing.wider,
+          fontFamily: typography.fontFamily.ui,
+          fontWeight: typography.weight.semibold,
+          fontSize: size === 'sm' ? typography.size.xs : 13,
           color: TIER_TEXT[tier],
-          textTransform: 'uppercase',
         }}
       >
         {tier}

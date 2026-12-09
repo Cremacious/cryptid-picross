@@ -21,3 +21,9 @@ export type { Motion } from './motion';
 
 export { layout } from './layout';
 export type { Layout } from './layout';
+
+export { elevation } from './elevation';
+export type { Elevation } from './elevation';
+
+export { material, MATERIAL_NAMES } from './material';
+export type { Material, MaterialName } from './material';

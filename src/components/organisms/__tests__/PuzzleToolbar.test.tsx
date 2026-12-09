@@ -46,6 +46,25 @@ describe('PuzzleToolbar', () => {
     expect(onHint).not.toHaveBeenCalled();
   });
 
+  it('labels Fill and Mark inline and gives every key a spoken name', () => {
+    render(<PuzzleToolbar {...baseProps} />);
+    expect(screen.getByText('Fill')).toBeTruthy();
+    expect(screen.getByText('Mark')).toBeTruthy();
+    expect(screen.getByLabelText('Undo')).toBeTruthy();
+    expect(screen.getByLabelText('Hint, 3 remaining')).toBeTruthy();
+  });
+
+  it('marks the active tool selected for assistive tech', () => {
+    render(<PuzzleToolbar {...baseProps} activeTool="mark" />);
+    expect(screen.getByTestId('tool-mark').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('tool-fill').props.accessibilityState.selected).toBe(false);
+  });
+
+  it('disables undo when there is nothing to undo', () => {
+    render(<PuzzleToolbar {...baseProps} canUndo={false} />);
+    expect(screen.getByTestId('tool-undo').props.accessibilityState.disabled).toBe(true);
+  });
+
   it('shows Check My Work only in Classic mode and calls it', () => {
     const onCheckWork = jest.fn();
     const { rerender } = render(<PuzzleToolbar {...baseProps} mode="cozy" onCheckWork={onCheckWork} />);

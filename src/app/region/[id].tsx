@@ -13,8 +13,8 @@ export default function RegionRoute() {
 
   if (!region) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.paper.cream, alignItems: 'center', justifyContent: 'center', padding: spacing.lg }}>
-        <Text style={{ fontFamily: typography.fontFamily.body, color: colors.ink.soft, textAlign: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: colors.surface.ground, alignItems: 'center', justifyContent: 'center', padding: spacing.lg }}>
+        <Text style={{ ...typography.role.body, color: colors.ink.soft, textAlign: 'center' }}>
           That region could not be found.
         </Text>
       </View>

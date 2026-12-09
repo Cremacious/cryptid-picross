@@ -5,8 +5,13 @@
  * If a color you need doesn't exist here, add it here first.
  *
  * Aesthetic: "aged notebook, quietly atmospheric." Warm paper backgrounds,
- * dark warm ink, muted oxblood accents. Saturated color enters only through
- * per-region tints. See design/DESIGN_TOKENS.md for rationale + contrast data.
+ * dark warm ink, muted oxblood accents. Saturated color is rationed, not
+ * banned: besides the per-region tints (which live in src/content/regions/*.json,
+ * not here), it enters through the `accent`, `field`, `tier`, `control` and
+ * `feedback` groups below — Task 1 gave tiers and controls their own tokens so
+ * they stopped borrowing a region's identity. Every one of those is a muted,
+ * warm hue used on small areas and always paired with a label or a glyph.
+ * See design/DESIGN_TOKENS.md for rationale + contrast data.
  */
 
 /** Paper — background surfaces, light → dark tonal ramp. */
@@ -23,43 +28,55 @@ const ink = {
   primary: '#2B241B', // body text, filled cells — 11.2:1 (AAA)
   soft: '#4A3D2C', // secondary text — 7.4:1 (AAA)
   faded: '#7A6849', // tertiary/captions — 3.9:1 (large text only, ≥14pt bold / ≥18pt)
+  deep: '#171209', // near-black ink; the button lip undercoat beneath ink.primary
 } as const;
 
 /** Accents — used sparingly. Restraint here is what reads as "professional." */
 const accent = {
   stampRed: '#9B3B2E', // stamps, Expert tier, destructive actions (muted oxblood)
+  stampRedDeep: '#69281F', // darkened stampRed; the danger button's lip undercoat
   candleGlow: '#C98A3C', // "new best", unlock glow, subtle highlights
 } as const;
 
-/** Region tints — the one place saturated color lives; each region's identity. */
-const region = {
-  pnw: '#5D6B4E', // Pacific Northwest — moss
-  appalachia: '#9C5A3C', // Appalachia — rust
-  british: '#586A78', // British Isles — slate heather
-  outback: '#B5793A', // Australian Outback — red ochre
+/**
+ * Field accents. These hues came from the original region palette, but region
+ * identity now lives in src/content/regions/*.json — nothing here is named after
+ * a region, because the theme must not drift from the content again.
+ */
+const field = {
+  moss: '#5D6B4E', // solved marks, "on" controls, Easy tier
+  rust: '#8A5A3B', // Hard tier. Matches appalachia.json exactly.
 } as const;
 
-/** Difficulty tiers map onto the palette above (color + always a text label). */
+/** Difficulty tiers. Always paired with a text label, never colour alone. */
 const tier = {
-  Easy: region.pnw,
+  Easy: field.moss,
   Medium: paper.shadow,
-  Hard: region.appalachia,
+  Hard: field.rust,
   Expert: accent.stampRed,
 } as const;
+
+/** Control accents — switch tracks and other on/off chrome. */
+const control = { on: field.moss } as const;
 
 /** Feedback / semantic. */
 const feedback = {
   wrong: accent.stampRed, // wrong cell (Cozy mode). Always paired with shake + sound.
-  success: region.pnw, // solved tint on cards
+  success: field.moss, // solved tint on cards
   warning: accent.stampRed,
 } as const;
 
 /** Puzzle cell surfaces. */
 const cell = {
-  empty: paper.cream,
-  emptyBorder: paper.shadow,
+  empty: '#FFFBF2', // surface.card — Modern Case File: flat white-cream cells
+  emptyBorder: '#DCD0B4', // soft hairline grid; the 5-cell rules stay ink.faded
   filled: ink.primary,
-  marked: paper.aged,
+  filledHi: '#6B665F', // ink.primary lightened ~30% — the raised cell's lit top-left edge
+  // No filledLo: ink.primary already sits at ~13% lightness, so a hue-faithful darkening
+  // measures ~1.17-1.20:1 against `filled` — below what a 1px border can show even at the
+  // largest cell size (56px). See PuzzleCell.tsx `edgeColorsFor` for the one-sided-bevel
+  // decision this led to.
+  marked: '#F4EEE1', // surface.ground — a marked cell recedes slightly
   markGlyph: accent.stampRed,
   wrong: accent.stampRed,
 } as const;
@@ -67,19 +84,46 @@ const cell = {
 /** Warm shadow — never a cold gray drop-shadow. Big part of the "cozy but polished" feel. */
 const shadow = {
   color: '#8A7443',
-  // React Native shadow recipe for `elevated` surfaces:
-  // shadowColor: shadow.color, shadowOffset {0,2}, shadowOpacity 0.15, shadowRadius 6
+  // The offset/opacity/radius recipes that use this colour live in
+  // elevation.ts (`raised`, `sheet`, `tray`, `pressed`) — one definition each,
+  // never re-typed at a call site.
+} as const;
+
+/** Dark pressed fibreboard — the tool tray. */
+const board = { light: '#4E3E28', dark: '#2C2215' } as const;
+
+/**
+ * Modern Case File surfaces (Dec 2026 redesign). Flat fills replace the
+ * paper gradients + grain: one ground, one card, one sunken well, and a
+ * hairline. The palette is unchanged — these are the same warm creams,
+ * just used as solid planes so the UI reads as a modern app, not a prop.
+ */
+const surface = {
+  ground: '#F4EEE1', // app background
+  card: '#FFFBF2', // cards, sheets, the board
+  sunken: '#E9DFC9', // segmented-control wells, progress tracks
+  track: '#ECE3CF', // progress-bar tracks
+  hairline: 'rgba(43,36,27,0.10)', // 1px card / control borders
+  scrim: 'rgba(43,36,27,0.6)', // modal backdrop
+  night: '#211B14', // the reveal screen's dark ground
+  nightCard: 'rgba(244,238,225,0.06)', // cards on the night ground
+  nightHairline: 'rgba(244,238,225,0.14)',
+  nightText: '#E8DFC8', // body text on night (12.9:1)
+  nightMuted: '#A99A7C', // captions on night (6.4:1)
 } as const;
 
 export const colors = {
   paper,
   ink,
   accent,
-  region,
+  field,
+  control,
   tier,
   feedback,
   cell,
   shadow,
+  board,
+  surface,
 
   // Flat convenience aliases used widely across the specs:
   paperCream: paper.cream,
@@ -90,8 +134,6 @@ export const colors = {
   inkFaded: ink.faded,
   warningRed: accent.stampRed,
   candle: accent.candleGlow,
-  pnwMoss: region.pnw,
-  appalachiaRust: region.appalachia,
 } as const;
 
 export type Colors = typeof colors;

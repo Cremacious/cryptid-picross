@@ -22,10 +22,11 @@ describe('RegionCard', () => {
     expect(screen.getByText(/12\s*\/\s*100/)).toBeTruthy();
   });
 
-  it('dims and shows a lock affordance when locked', () => {
+  it('shows an Unlock pill when locked, and stays readable (no whole-card dimming)', () => {
     render(<RegionCard region={REGION} progress={{ solved: 0, total: 100 }} isLocked isComingSoon={false} onPress={() => {}} testID="card" />);
-    expect(flat(screen.getByTestId('card').props.style).opacity).toBeCloseTo(0.45, 2);
+    expect(flat(screen.getByTestId('card').props.style).opacity).toBeUndefined();
     expect(screen.getByTestId('card-lock')).toBeTruthy();
+    expect(screen.getByText('Unlock')).toBeTruthy();
   });
 
   it('calls onPress when tapped', () => {

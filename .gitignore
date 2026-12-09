@@ -45,3 +45,7 @@ yarn-error.*
 
 # test coverage output
 coverage/
+
+# generated: 488KB of base64 fonts, rebuilt from node_modules by
+# design/mockups/visual-direction/build.py
+design/mockups/visual-direction/fonts.css

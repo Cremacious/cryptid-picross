@@ -8,5 +8,7 @@ export { Button, default as ButtonDefault } from './Button';
 export type { ButtonProps } from './Button';
 export { IconButton, default as IconButtonDefault } from './IconButton';
 export type { IconButtonProps } from './IconButton';
+export { ToolKey, default as ToolKeyDefault } from './ToolKey';
+export type { ToolKeyProps } from './ToolKey';
 export type { IconName } from './icons';
 export { ICON_GLYPH } from './icons';

@@ -1,13 +1,20 @@
 import React, { useMemo } from 'react';
 import { useRouter, Redirect } from 'expo-router';
 import { useProgressStore } from '@/state';
-import { getPuzzleById } from '@/content/sampleRegions';
+import { getPuzzleById, sampleRegions } from '@/content/sampleRegions';
 import { MainMenuScreen } from '@/components/screens';
+
+// Derived, never hardcoded: the catalogue has grown before (100 -> 300 in
+// commit cc025e8) and a stale constant on the app's first screen would be a
+// lie to the player. `sampleRegions` is a module-level constant, so this is
+// a plain sum rather than something that needs to live inside the component.
+const TOTAL_PUZZLE_COUNT = sampleRegions.reduce((sum, region) => sum + region.totalPuzzles, 0);
 
 export default function Home() {
   const router = useRouter();
   const onboardingCompleted = useProgressStore((s) => s.onboardingCompleted);
   const solved = useProgressStore((s) => s.solved);
+  const solvedCount = Object.keys(solved).length;
 
   const continueId = useMemo(() => {
     let best: string | undefined;
@@ -29,6 +36,8 @@ export default function Home() {
     <MainMenuScreen
       testID="home-screen"
       showContinue={continueId !== undefined}
+      solvedCount={solvedCount}
+      totalCount={TOTAL_PUZZLE_COUNT}
       onContinue={() => {
         if (!continueId) return;
         // Route through the region's puzzle list so it sits under the puzzle — then the

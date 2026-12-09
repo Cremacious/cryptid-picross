@@ -43,12 +43,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
     return (
       <View
         testID="error-boundary-fallback"
-        style={{ flex: 1, backgroundColor: colors.paper.cream, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md }}
+        style={{ flex: 1, backgroundColor: colors.surface.ground, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md }}
       >
-        <Text style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xl, letterSpacing: typography.letterSpacing.wide, color: colors.ink.primary, textTransform: 'uppercase', textAlign: 'center' }}>
+        <Text style={{ ...typography.role.screenTitle, fontSize: typography.size.xl, color: colors.ink.primary, textAlign: 'center' }}>
           The trail went cold
         </Text>
-        <Text style={{ fontFamily: typography.fontFamily.bodyItalic, fontStyle: 'italic', fontSize: typography.size.md, color: colors.ink.faded, textAlign: 'center' }}>
+        <Text style={{ ...typography.role.body, color: colors.ink.soft, textAlign: 'center' }}>
           Something went wrong. Your progress is safe — try again.
         </Text>
         <Button label="Try Again" onPress={this.reset} testID="error-boundary-retry" />

@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { IconButton, Button } from '@/components/atoms';
-import { colors, typography, spacing, radius, layout, border } from '@/theme';
+import { View } from 'react-native';
+import { ToolKey } from '@/components/atoms';
+import { CAP_HEIGHT } from '@/components/atoms/ToolKey';
+import { colors, spacing, radius } from '@/theme';
 
 export interface PuzzleToolbarProps {
   activeTool: 'fill' | 'mark';
@@ -15,6 +16,15 @@ export interface PuzzleToolbarProps {
   testID?: string;
 }
 
+/**
+ * The tool bar (Modern Case File, Dec 2026): a Fill/Mark segmented control
+ * plus square Undo and Hint keys (and Check in Classic), in one flat row.
+ *
+ * "Check My Work" stays a key in the same row rather than a stacked button:
+ * the bar's height is `CHROME.tray`, a fixed term in the budget that
+ * guarantees the board fits with no scroll fallback, so it must not depend on
+ * the mode.
+ */
 export function PuzzleToolbar({
   activeTool,
   mode,
@@ -27,73 +37,78 @@ export function PuzzleToolbar({
   testID,
 }: PuzzleToolbarProps) {
   const noHints = hintCount <= 0;
+  const showCheck = mode === 'classic' && onCheckWork != null;
+
   return (
     <View
       testID={testID}
       style={{
-        borderTopWidth: border.thin,
-        borderTopColor: colors.paper.shadow,
-        borderStyle: 'dashed',
-        paddingTop: spacing.sm,
-        gap: spacing.sm,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm + spacing.xs,
+        minHeight: CAP_HEIGHT,
       }}
     >
-      {mode === 'classic' && onCheckWork ? (
-        <Button label="Check My Work" variant="secondary" fullWidth onPress={onCheckWork} testID="tool-check" />
-      ) : null}
-
-      <View style={{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', minHeight: layout.toolbarHeight }}>
-        <IconButton
+      <View
+        testID={testID ? `${testID}-segments` : undefined}
+        accessibilityRole="radiogroup"
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          height: CAP_HEIGHT,
+          padding: spacing.xs,
+          gap: spacing.xs,
+          borderRadius: radius.md + spacing.xs,
+          backgroundColor: colors.surface.sunken,
+        }}
+      >
+        <ToolKey
+          segment
           icon="fill"
-          variant={activeTool === 'fill' ? 'active' : 'default'}
+          label="Fill"
+          active={activeTool === 'fill'}
           accessibilityLabel="Fill tool"
           onPress={() => onToolChange('fill')}
           testID="tool-fill"
         />
-        <IconButton
+        <ToolKey
+          segment
           icon="mark"
-          variant={activeTool === 'mark' ? 'active' : 'default'}
+          label="Mark"
+          accent={colors.accent.stampRed}
+          active={activeTool === 'mark'}
           accessibilityLabel="Mark tool"
           onPress={() => onToolChange('mark')}
           testID="tool-mark"
         />
-        <IconButton
-          icon="undo"
-          variant="default"
-          disabled={!canUndo}
-          accessibilityLabel="Undo"
-          onPress={onUndo}
-          testID="tool-undo"
-        />
-        <View>
-          <IconButton
-            icon="hint"
-            variant="default"
-            disabled={noHints}
-            accessibilityLabel={`Hint, ${hintCount} remaining`}
-            onPress={onHint}
-            testID="tool-hint"
-          />
-          <View
-            style={{
-              position: 'absolute',
-              top: -2,
-              right: -2,
-              minWidth: 18,
-              height: 18,
-              borderRadius: radius.full,
-              backgroundColor: colors.accent.candleGlow,
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingHorizontal: 2,
-            }}
-          >
-            <Text allowFontScaling={false} style={{ fontFamily: typography.fontFamily.display, fontSize: typography.size.xs, color: colors.ink.primary }}>
-              {hintCount}
-            </Text>
-          </View>
-        </View>
       </View>
+      <ToolKey
+        icon="undo"
+        label="Undo"
+        disabled={!canUndo}
+        accessibilityLabel="Undo"
+        onPress={onUndo}
+        testID="tool-undo"
+      />
+      <ToolKey
+        icon="hint"
+        label="Hint"
+        accent={colors.accent.candleGlow}
+        disabled={noHints}
+        badgeCount={hintCount}
+        accessibilityLabel={`Hint, ${hintCount} remaining`}
+        onPress={onHint}
+        testID="tool-hint"
+      />
+      {showCheck ? (
+        <ToolKey
+          icon="check"
+          label="Check"
+          accessibilityLabel="Check my work"
+          onPress={onCheckWork}
+          testID="tool-check"
+        />
+      ) : null}
     </View>
   );
 }

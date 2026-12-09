@@ -5,6 +5,16 @@
 
 **Aesthetic:** *aged notebook, quietly atmospheric.* A field investigator's case file — warm paper, typewritten reports, muted oxblood stamps, restrained motion. Cozy in soul, professional in execution: proper tonal ramps, warm shadows, small radii, generous whitespace, and color used with discipline.
 
+
+> **Dec 2026 — Modern Case File revision.** The palette below is unchanged, but it is now used as flat planes instead of paper gradients + grain. Where this section and §1–§6 disagree, this section wins.
+>
+> - **Surfaces (`colors.surface`)**: `ground #F4EEE1` app background · `card #FFFBF2` cards, the board, cells · `sunken #E9DFC9` control wells · `track #ECE3CF` progress tracks · `hairline rgba(43,36,27,.10)` 1px edges · `night #211B14` reveal screen.
+> - **Type**: UI text (buttons, labels, numbers, captions) uses the platform system font (`typography.fontFamily.ui`), sentence case, no wide tracking. *Special Elite* is reserved for screen titles, puzzle titles and stamps; *Courier Prime* for case-file prose (`role.prose`).
+> - **Radius**: `sm 5` cells · `md 14` buttons/controls · `lg 18` cards/board · `xl 22` hero cards. Stamps stay at `xs 2`.
+> - **Elevation**: soft and diffuse (opacity ≤ 0.15). Solid hairlines replace dashed dividers. No paper grain.
+> - **Buttons**: primary = oxblood fill; secondary = card + hairline; `quiet` = outline for the night ground. No bottom lip.
+> - **Puzzle tool bar**: Fill/Mark segmented control + square Undo / Hint / Check keys; active = ink fill.
+
 ---
 
 ## 1 — Color
