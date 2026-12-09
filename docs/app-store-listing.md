@@ -41,8 +41,8 @@ Primary: **Games → Puzzle**. Secondary (optional): **Games → Board**.
 
 ## Age rating
 Aim for **4+**. The questionnaire: no violence/mature content; "Unrestricted Web Access": No;
-"Third-party advertising": **Yes** (AdMob banners and an optional rewarded ad in the free
-version; creatives capped at PG).
+"Third-party advertising": **Yes** (AdMob banners, occasional interstitials between
+puzzles, and an optional rewarded ad in the free version; creatives capped at PG).
 
 ## URLs
 - Support URL: `https://cremacious.github.io/cryptid-picross/support/`
@@ -66,8 +66,9 @@ Suggested shots (3–10):
   screen to see the single $1.99 non-consumable "Unlock Everything" (product id bundle.all),
   which unlocks all 5 regions and removes all ads.
 - Restore Purchases is available on the paywall and in Settings.
-- The free version shows Google AdMob banner ads and an optional rewarded ad (offered only
-  when the player taps Hint with no hints left). No full-screen ads between puzzles.
+- The free version shows Google AdMob banner ads, an occasional full-screen ad between
+  puzzles (after every 3rd solve, never during play, none in the first 5 solves), and an
+  optional rewarded ad (offered only when the player taps Hint with no hints left).
 - The App Tracking Transparency prompt appears once, after the first-launch intro, before any
   ad is requested. Declining still shows non-personalized ads.
 - Buying "Unlock Everything" removes all ads.

@@ -19,7 +19,8 @@ the production build, and submission. Your fixed values:
 | Support URL | `https://cremacious.github.io/cryptid-picross/support/` |
 | Privacy Policy URL | `https://cremacious.github.io/cryptid-picross/privacy-policy/` |
 
-Free players see a banner and can opt into a rewarded ad for an extra hint (AdMob, with the
+Free players see a banner, an occasional full-screen ad between puzzles, and can opt into a
+rewarded ad for an extra hint (AdMob, with the
 iOS tracking prompt). The `$1.99` unlock above also removes all ads. AdMob setup, the IDs to
 replace, and the App Privacy answers are in [`ADS_SETUP.md`](ADS_SETUP.md); do that first —
 the build shows Google's **test** ads until the real IDs are in `app.json`.
@@ -106,8 +107,8 @@ into the sandbox account on-device, and buy `bundle.all` from the paywall — co
 $1.99 and all 5 regions unlock. Delete and reinstall the app, then verify restore works from
 **both** places: the paywall's Restore Purchases and Settings → Restore Purchases. Also run the
 ads checks in [`ADS_SETUP.md`](ADS_SETUP.md) §7: the tracking prompt appears once after the
-intro, banners show for free players, no full-screen ad appears between puzzles, and buying
-the unlock removes every ad.
+intro, banners show for free players, full-screen ads only appear between puzzles at the set
+cadence, and buying the unlock removes every ad.
 
 ## 8. Submission
 

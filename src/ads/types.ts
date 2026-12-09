@@ -11,6 +11,10 @@ export interface AdsBackend {
   loadRewarded(): void;
   /** Show the loaded rewarded ad. Resolves true only if the player earned the reward. */
   showRewarded(): Promise<boolean>;
+  /** Start loading an interstitial (no-op if one is loaded or loading). */
+  loadInterstitial(): void;
+  /** Show the loaded interstitial. Resolves true once it was shown and closed. */
+  showInterstitial(): Promise<boolean>;
   /** Re-open the Google consent form (Settings → Ad privacy choices). */
   showPrivacyOptions(): Promise<void>;
 }

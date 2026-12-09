@@ -8,5 +8,9 @@ export const adsBackend: AdsBackend = {
   async showRewarded() {
     return false;
   },
+  loadInterstitial() {},
+  async showInterstitial() {
+    return false;
+  },
   async showPrivacyOptions() {},
 };
