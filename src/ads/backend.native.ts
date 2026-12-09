@@ -44,6 +44,10 @@ let rewardedLoading = false;
 let pending: ((earned: boolean) => void) | null = null;
 let earned = false;
 
+let interstitial: any = null;
+let interstitialLoading = false;
+let interstitialPending: ((shown: boolean) => void) | null = null;
+
 function resolvePending(value: boolean) {
   const done = pending;
   pending = null;
@@ -62,6 +66,7 @@ export const adsBackend: AdsBackend = {
       await mobileAds.initialize();
       useAdsStore.getState().set({ ready: true, nonPersonalized: !personalized });
       adsBackend.loadRewarded();
+      adsBackend.loadInterstitial();
     } catch {
       // SDK unavailable: stay not-ready, so nothing ad-related renders.
     }
@@ -110,6 +115,54 @@ export const adsBackend: AdsBackend = {
     return new Promise<boolean>((resolve) => {
       pending = resolve;
       Promise.resolve(rewarded.show()).catch(() => resolvePending(false));
+    });
+  },
+
+  loadInterstitial() {
+    const { ready, interstitialReady, nonPersonalized } = useAdsStore.getState();
+    if (!ready || interstitialReady || interstitialLoading) return;
+    try {
+      const { InterstitialAd, AdEventType, TestIds } = gma();
+      const ad = InterstitialAd.createForAdRequest(getAdUnitId('interstitial') ?? TestIds.INTERSTITIAL, {
+        requestNonPersonalizedAdsOnly: nonPersonalized,
+      });
+      ad.addAdEventListener(AdEventType.LOADED, () => {
+        interstitialLoading = false;
+        useAdsStore.getState().set({ interstitialReady: true });
+      });
+      ad.addAdEventListener(AdEventType.CLOSED, () => {
+        useAdsStore.getState().set({ interstitialReady: false });
+        const done = interstitialPending;
+        interstitialPending = null;
+        done?.(true);
+        interstitial = null;
+        adsBackend.loadInterstitial();
+      });
+      ad.addAdEventListener(AdEventType.ERROR, () => {
+        interstitialLoading = false;
+        useAdsStore.getState().set({ interstitialReady: false });
+        const done = interstitialPending;
+        interstitialPending = null;
+        done?.(false);
+        interstitial = null;
+      });
+      interstitial = ad;
+      interstitialLoading = true;
+      ad.load();
+    } catch {
+      interstitialLoading = false;
+      interstitial = null;
+    }
+  },
+
+  async showInterstitial() {
+    if (!interstitial || !useAdsStore.getState().interstitialReady) return false;
+    return new Promise<boolean>((resolve) => {
+      interstitialPending = resolve;
+      Promise.resolve(interstitial.show()).catch(() => {
+        interstitialPending = null;
+        resolve(false);
+      });
     });
   },
 

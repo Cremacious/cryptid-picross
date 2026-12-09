@@ -10,8 +10,10 @@ import { Platform } from 'react-native';
 export interface AdmobExtra {
   iosBannerAdUnitId?: string;
   iosRewardedAdUnitId?: string;
+  iosInterstitialAdUnitId?: string;
   androidBannerAdUnitId?: string;
   androidRewardedAdUnitId?: string;
+  androidInterstitialAdUnitId?: string;
 }
 
 export function getAdmobConfig(): AdmobExtra {
@@ -19,13 +21,17 @@ export function getAdmobConfig(): AdmobExtra {
   return extra.admob ?? {};
 }
 
-export type AdFormat = 'banner' | 'rewarded';
+export type AdFormat = 'banner' | 'rewarded' | 'interstitial';
 
 /** The configured unit id for this platform and format, or undefined (→ test unit). */
 export function getAdUnitId(format: AdFormat): string | undefined {
   const cfg = getAdmobConfig();
-  const ios = format === 'banner' ? cfg.iosBannerAdUnitId : cfg.iosRewardedAdUnitId;
-  const android = format === 'banner' ? cfg.androidBannerAdUnitId : cfg.androidRewardedAdUnitId;
+  const ios = { banner: cfg.iosBannerAdUnitId, rewarded: cfg.iosRewardedAdUnitId, interstitial: cfg.iosInterstitialAdUnitId }[format];
+  const android = {
+    banner: cfg.androidBannerAdUnitId,
+    rewarded: cfg.androidRewardedAdUnitId,
+    interstitial: cfg.androidInterstitialAdUnitId,
+  }[format];
   if (Platform.OS === 'ios') return ios || undefined;
   if (Platform.OS === 'android') return android || undefined;
   return undefined;

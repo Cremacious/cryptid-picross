@@ -2,8 +2,11 @@
 
 The free version shows a 320x50 banner on Home, Expeditions, each region's puzzle list and
 under the puzzle board, plus an optional rewarded ad ("watch an ad for one more hint") that is
-only offered when a player taps Hint with none left. There are no full-screen ads between
-puzzles. The $1.99 "Unlock Everything" purchase (`bundle.all`, RevenueCat entitlement `bundle`)
+only offered when a player taps Hint with none left. A full-screen (interstitial) ad shows
+after every 3rd solved puzzle, as the player leaves the reveal, never during play: at most one
+every 4 minutes, none in a new player's first 5 solves. After every other interstitial a
+"Remove ads forever for $1.99?" popup offers the unlock (cadence lives in
+`src/ads/interstitialPolicy.ts`). The $1.99 "Unlock Everything" purchase (`bundle.all`, RevenueCat entitlement `bundle`)
 removes every ad, at once, mid-session too.
 
 **Until the steps below are done the app shows Google's test ads.** Test ads are labelled
@@ -19,7 +22,7 @@ removes every ad, at once, mid-session too.
    listing later, after release (AdMob limits ad serving until the app is linked/reviewed).
 4. Copy the **App ID** (looks like `ca-app-pub-1234567890123456~1234567890`, with a `~`).
 
-## 2. Ad units (two of them)
+## 2. Ad units (three of them)
 
 In the app → **Ad units → Add ad unit**:
 
@@ -27,6 +30,7 @@ In the app → **Ad units → Add ad unit**:
 | --- | --- | --- | --- |
 | Banner | Banner | `ios-banner` | defaults |
 | Rewarded | Rewarded | `ios-rewarded-hint` | Reward amount `1`, reward item `hint` |
+| Interstitial | Interstitial | `ios-interstitial-between-puzzles` | defaults; frequency capping off (the app caps it) |
 
 Copy each **Ad unit ID** (looks like `ca-app-pub-1234567890123456/1234567890`, with a `/`).
 
@@ -55,6 +59,7 @@ Players can reopen the Google form from Settings → Ad privacy choices.
   "admob": {
     "iosBannerAdUnitId": "ca-app-pub-XXXXXXXXXXXXXXXX/1111111111",   // ← banner unit
     "iosRewardedAdUnitId": "ca-app-pub-XXXXXXXXXXXXXXXX/2222222222", // ← rewarded unit
+    "iosInterstitialAdUnitId": "ca-app-pub-XXXXXXXXXXXXXXXX/3333333333", // ← interstitial unit
   }
 }
 ```
@@ -108,5 +113,9 @@ merged to `main` so GitHub Pages serves the version that mentions AdMob before y
 - Home, Expeditions, a region list and a puzzle each show a banner pinned to the bottom.
 - Use all 3 hints, tap Hint again: an "Out of hints" sheet offers an ad. Watch it to the end:
   the hint key shows `1`. Close it early: no hint.
+- Solve 6+ puzzles in total, then keep solving: after every 3rd solve, leaving the reveal shows
+  a full-screen test ad (at most one per 4 minutes). After the 2nd one, a "Remove ads forever"
+  popup appears; its button opens the paywall.
 - Buy the unlock (sandbox): every banner disappears straight away, Settings loses the
-  Remove ads / Ad privacy rows, and the hint key never shows `AD`.
+  Remove ads / Ad privacy rows, the hint key never shows `AD`, and no full-screen ads or
+  upsell popups appear.

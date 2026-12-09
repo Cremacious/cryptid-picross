@@ -45,10 +45,11 @@ jest.mock('react-native-google-mobile-ads', () => {
     default: () => ({ initialize: jest.fn(async () => []) }),
     BannerAd: (props) => React.createElement(View, { testID: 'mock-banner-ad', ...props }),
     BannerAdSize: { BANNER: 'BANNER' },
-    TestIds: { BANNER: 'test-banner', REWARDED: 'test-rewarded' },
+    TestIds: { BANNER: 'test-banner', REWARDED: 'test-rewarded', INTERSTITIAL: 'test-interstitial' },
+    InterstitialAd: { createForAdRequest: jest.fn(listeners) },
     RewardedAd: { createForAdRequest: jest.fn(listeners) },
     RewardedAdEventType: { LOADED: 'rewarded_loaded', EARNED_REWARD: 'rewarded_earned_reward' },
-    AdEventType: { CLOSED: 'closed', ERROR: 'error' },
+    AdEventType: { LOADED: 'loaded', CLOSED: 'closed', ERROR: 'error' },
     AdsConsent: {
       requestInfoUpdate: jest.fn(async () => ({})),
       loadAndShowConsentFormIfRequired: jest.fn(async () => ({})),
